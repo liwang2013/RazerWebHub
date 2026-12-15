@@ -17,7 +17,7 @@ function noise() {
   let seed = 349;
   for (let i = 0; i < bytes.length; i += 4) {
     seed = (seed * 16807) % 2147483647;
-    const v = 212 + (seed % 21);
+    const v = 215 + (seed % 15);
     bytes.set([v, v, v, 255], i);
   }
   const tex = new T.DataTexture(bytes, 256, 256);
@@ -91,14 +91,46 @@ export function mouse() {
     o.position.set(...pos);
     return o;
   }
-  const spine = material(0x0d0e11, 0.46, 0.325);
-  const controls = material(0x303135, 0.46, 0.41);
+  const spine = material(0x07080b, 0.6, 0.5);
+  const controls = material(0x3b3c42, 0.46, 0.41);
+  const treadRubber = material(0x242528, 0.2, 0.56);
   const arrows = material(0x09090b, 0, 0.91);
   const shoulder = material(0x212327, 0.18, 0.54);
-  const diamond = gripTexture();
+  const diamond = gripTexture(false),
+    pearl = gripTexture(true);
   grip.map = diamond;
   grip.bumpMap = diamond;
   grip.bumpScale = 0.14;
+  // Two studio strip lights, reflected in camera space. Broaden them on
+  // the satin caps and keep a crisp edge on the piano-black center rail.
+  // No external environment texture is needed in the offline viewer.
+  for (const mat of [keys, shell, spine, controls]) {
+    const polished = mat === spine || mat === controls;
+    mat.customProgramCacheKey = () => (polished ? "polished" : "satin");
+    mat.onBeforeCompile = (shader) => {
+      const reflection = polished
+        ? `
+        float x = -vViewPosition.x + .09 * normal.x + .42 * max(0.,vViewPosition.y-.15);
+        float strip = smoothstep(-1.3,-.32,x) * (1.-smoothstep(-.07,.06,x));
+        strip *= 1. - smoothstep(.62,1.42,vViewPosition.y);
+        strip += .48 * smoothstep(1.3,2.48,vViewPosition.y) * smoothstep(.76,1.24,-vViewPosition.x);
+        outgoingLight = outgoingLight*.47 + vec3(.128,.145,.169)*strip;
+      `
+        : `
+        float x = -vViewPosition.x + .50 * normal.x;
+        float strip = exp(-pow(abs(x+.68)*1.32,2.));
+        float rim = smoothstep(1.,1.82,abs(x));
+        float light = (.010+.065*strip+.084*rim)*smoothstep(.08,.84,normal.z);
+        float satin = 1. - smoothstep(.04,.3,diffuseColor.g);
+        outgoingLight = mix(outgoingLight, outgoingLight*.29 + vec3(.89,.93,1.)*
+          light*(.86 + .42*normal.y)*diffuseColor.g/.022, satin);
+      `;
+      shader.fragmentShader = shader.fragmentShader.replace(
+        "#include <opaque_fragment>",
+        reflection + "\n#include <opaque_fragment>",
+      );
+    };
+  }
   const variants: { part: T.Mesh; white: boolean }[] = [];
   function variant(part: T.Mesh, white: boolean) {
     variants.push({ part, white });
@@ -106,8 +138,10 @@ export function mouse() {
   function finish(white: boolean) {
     shell.color.set(white ? 0xdfe0dd : 0x27292d);
     keys.color.set(white ? 0xe3e4e0 : 0x2a2c30);
-    grip.color.set(white ? 0xdadbd8 : 0x2a2c30);
-    shoulder.color.set(white ? 0xc7c9cb : 0x37393f);
+    grip.map = white ? pearl : diamond;
+    grip.bumpScale = white ? 0.07 : 0.14;
+    grip.color.set(white ? 0xe3e3e2 : 0x40434a);
+    shoulder.color.set(white ? 0xc7c9cb : 0x25272d);
     for (const item of variants) item.part.visible = item.white === white;
   }
 
@@ -126,6 +160,10 @@ export function mouse() {
     ["modeKey", 530],
     ["dpiKey", 606],
   ] as const) {
+    const socket = add(cap(id, 601, z, 9, 14, 4), black, "Performance");
+    socket.scale.set(1.19, 1, 1.1);
+    socket.position.z = ((685 - z) * 0.1) / 200;
+    variant(socket, id !== "rocker");
     variant(
       add(cap(id, 601, z, 23, 28, 5), controls, "Performance"),
       id !== "rocker",
@@ -134,14 +172,24 @@ export function mouse() {
   // The plan outline and the elevation share a station at the start of
   // the tail. Both halves of the frame terminate on this same arc.
   const heel = 1185;
-  const gripEnd = 1150;
+
   const span = (v: number, start: number, end: number) =>
     start + (end - start) * v;
   function palm(u: number, t: number): Vec {
     const across = 2 * u - 1;
-    const start = 738 - 102 * across + Math.pow(Math.abs(across), 15) * 19;
+    const corner = Math.abs(across);
+    const start =
+      730 -
+      102 * across +
+      (across < 0 ? 20 : 38) * (1 - Math.sqrt(1 - corner ** 14));
     const z = span(t, start, heel);
-    const width = section(z, 6);
+    const width =
+      section(z, 6) +
+      (across < 0
+        ? 13 *
+          T.MathUtils.smoothstep(z, 750, 840) *
+          (1 - T.MathUtils.smoothstep(z, 840, 952))
+        : 0);
     const x = 601 + across * width;
     const bevel =
       3 * (Math.pow(Math.abs(across), 80) + Math.exp(-(z - start) / 3));
@@ -160,17 +208,22 @@ export function mouse() {
         z = position.getZ(i) * 200 + 685;
       if (Math.abs(z - heel) > 14 || Math.abs(x - 601) > 240) continue;
       const slopeX = palmHeight(x - 0.5, z) - palmHeight(x + 0.5, z);
-      const slopeZ = palmHeight(x, z - 0.5) - palmHeight(x, z + 0.5);
+      const slopeZ = (palmHeight(x, z - 12) - palmHeight(x, z + 12)) / 24;
       const sign = Math.sign(normal.getY(i)) || 1;
       const scale = sign / Math.hypot(slopeX, 1, slopeZ);
       normal.setXYZ(i, scale * slopeX, scale, scale * slopeZ);
     }
   }
   shellSurface(palm, 100, 108);
+  // Pinch the rear arc slightly just behind the palm, sharing the
+  // profile with the base and diffuser so the side seam stays closed.
+  function heelRadius(a: number) {
+    return Math.sin(a) * (1 - 0.16 * Math.cos(a) ** 2);
+  }
   function capEnd(u: number, v: number): Vec {
     const a = (u - 0.5) * pi;
     const z = heel + 147 * v * Math.cos(a);
-    const x = 601 + 250 * v * Math.sin(a);
+    const x = 601 + 250 * v * heelRadius(a);
     return world(x, palmHeight(x, z) - 3 * v ** 80, z);
   }
   shellSurface(capEnd, 120, 65);
@@ -204,13 +257,23 @@ export function mouse() {
     2,
   );
   const nose = 143;
+  // The thumb switches and rubber share the same curved support surface.
+  function thumbRadius(z: number, v: number) {
+    const width = section(z, 2);
+    const shelf = T.MathUtils.smoothstep(z, 498, 595);
+    const reach = Math.max(0, section(z, 4) - width - 8);
+    return (
+      width +
+      reach * span(shelf, Math.sin(v * 1.85), v ** 4 - 0.043 * Math.sin(v * pi))
+    );
+  }
   // Recess the center for the connector and sweep each side of the nose
   // back to the first foot. Both cheeks tuck under the leading key edges.
   for (const side of [-1, 1]) {
     const outer = section(nose, side < 0 ? 2 : 3);
     function cheek(u: number, v: number): Vec {
       const r = span(u, 83, outer);
-      const tip = side < 0 ? 92 : 55;
+      const tip = side < 0 ? 98 : 64;
       const start = span(u, tip, 143);
       const x = 601 + side * r;
       const height = Math.min(crown(x, start) - 12, section(start, 1) - 16);
@@ -250,6 +313,16 @@ export function mouse() {
       8,
     );
   }
+  patch(
+    spine,
+    (u, v) => {
+      const x = 543 + 116 * u;
+      const z = span(v, 143 + 12 * u * u, 211);
+      return world(x, crown(x, z) + 4, z);
+    },
+    32,
+    16,
+  );
   // Taper the black apron toward the feet on the front and rear faces.
   function fascia(u: number, v: number): Vec {
     const x = 601 + (2 * u - 1) * section(nose, u < 0.5 ? 2 : 3);
@@ -275,7 +348,8 @@ export function mouse() {
     const gripHeight = (z: number) =>
       section(z, 5) -
       (side > 0 ? 24 * (1 - T.MathUtils.smoothstep(z, 345, 740)) : 0);
-    const gripStart = side < 0 ? 185 : 116;
+    const gripStart = side < 0 ? 173 : 130;
+    const gripEnd = side < 0 ? 1155 : 1127;
     // The narrow rail is a loft between the rubber and palm edges.
     // A constant-width strip in plan would expand at the back in side view.
     patch(
@@ -289,7 +363,11 @@ export function mouse() {
             ? (inside * u) / 0.85
             : span((u - 0.85) / 0.15, inside, radius);
         const x = 601 + side * r;
-        const top = crown(x, z);
+        const recess =
+          (1 - T.MathUtils.smoothstep(r, 42, 53)) *
+          T.MathUtils.smoothstep(z, 202, 230) *
+          (1 - T.MathUtils.smoothstep(z, 470, 491));
+        const top = crown(x, z) - 54 * recess;
         const edge = span(
           (u - 0.85) / 0.15,
           section(z, 7) - 12,
@@ -310,14 +388,10 @@ export function mouse() {
         : 50 + 19 * T.MathUtils.smoothstep(z, 915, 1150);
     function wall(z: number, v: number): Vec {
       const width = section(z, col);
-      const shelf = side < 0 ? section(z, 4) : 0;
-      const swell =
-        T.MathUtils.smoothstep(z, 143, 320) *
-        (1 - T.MathUtils.smoothstep(z, 1060, 1175));
+      // Roll the right grip under its widest point, allowing for the skin.
+      const reach = Math.max(0, section(z, 8) - width - 11);
       const radius =
-        width +
-        swell * ((side < 0 ? 14 : 44) * Math.sin(v * pi * 0.82) + 22 * v) +
-        shelf * (v ** 4 - 0.107 * Math.sin(v * pi));
+        side < 0 ? thumbRadius(z, v) : width + reach * Math.sin(v * 2.06);
       return [601 + side * radius, span(v, gripHeight(z), belly(z)), z];
     }
     patch(
@@ -339,8 +413,8 @@ export function mouse() {
     );
     // Both ends of the side panel follow the compound slope of the shell.
     function panel(v: number, t: number): Vec {
-      const start = gripStart + (side < 0 ? 121 : 92) * v;
-      const z = span(t, start, gripEnd);
+      const start = gripStart + (side < 0 ? 121 : 92) * v ** 1.65;
+      const z = span(t, start, gripEnd - 9 * (2 * v - 1) ** 6);
       const [x, y] = wall(z, v);
       const lip = 1 - Math.exp(-Math.min(t, 1 - t) * 78);
       return world(x + side * (3 + lip * (5 + 4 * Math.sin(pi * v))), y, z);
@@ -399,7 +473,7 @@ export function mouse() {
 
   // Rounded rear base with a recessed, sloped light window.
   function rear(a: number, v: number, offset = 0): Vec {
-    const x = (250 - 30 * v + offset) * Math.sin(a);
+    const x = (250 - 30 * v + offset) * heelRadius(a);
     const z = heel + (144 - 74 * v + offset) * Math.cos(a);
     return world(601 + x, span(v, 87, 5), z);
   }
@@ -408,7 +482,11 @@ export function mouse() {
     black,
     (u, t) => {
       const a = pi * (u - 0.5);
-      return world(601 + 220 * t * Math.sin(a), 5, heel + 70 * t * Math.cos(a));
+      return world(
+        601 + 220 * t * heelRadius(a),
+        5,
+        heel + 70 * t * Math.cos(a),
+      );
     },
     80,
     4,
@@ -450,8 +528,8 @@ export function mouse() {
   const wheelY = (crown(601, 336) - 35) / 200,
     wheelZ = (346 - 685) / 200;
   const well = box(
-    [0, wheelY + 0.145, wheelZ],
-    [0.523, 0.116, 1.34],
+    [0, wheelY + 0.063, wheelZ],
+    [0.52, 0.16, 1.3],
     black,
     0.055,
     "Performance",
@@ -460,21 +538,22 @@ export function mouse() {
   function ring(x: number, r: number, w: number, m: T.Material) {
     const o = add(new T.CylinderGeometry(r, r, w, 72), m, "Performance");
     o.rotation.z = pi / 2;
+    o.scale.z = 1.09;
     o.position.set(x, wheelY, wheelZ);
   }
   ring(0, 0.557, 0.321, black);
   const wheelLight = led("Wheel");
   for (const sign of [-1, 1]) {
-    ring(sign * 0.182, 0.561, 0.039, wheelLight);
+    ring(sign * 0.18, 0.557, 0.035, wheelLight);
     ring(sign * 0.211, 0.534, 0.018, rim);
     ring(sign * 0.226, 0.425, 0.014, edge);
   }
   for (let i = 0; i < 50; i++) {
     const a = (2 * pi * i) / 50;
     const tread = box(
-      [0, wheelY + 0.561 * Math.cos(a), wheelZ + 0.561 * Math.sin(a)],
+      [0, wheelY + 0.561 * Math.cos(a), wheelZ + 0.611 * Math.sin(a)],
       [0.319, 0.036, 0.049],
-      controls,
+      treadRubber,
       0.011,
       "Performance",
     );
@@ -541,13 +620,7 @@ export function mouse() {
         const z = pos.getX(i) + cz,
           h = pos.getY(i) + cy;
         const v = (section(z, 5) - h) / (section(z, 5) - 32);
-        const x =
-          601 -
-          section(z, 2) -
-          14 * Math.sin(v * pi * 0.82) -
-          22 * v -
-          pos.getZ(i) +
-          6;
+        const x = 601 - thumbRadius(z, v) - pos.getZ(i) + (socket ? 3 : 9);
         pos.setXYZ(i, ...world(x, h, z));
       }
       g.computeVertexNormals();
@@ -563,8 +636,8 @@ export function mouse() {
   patch(
     logo,
     (u, v) => {
-      const x = 486 + 218 * u,
-        z = 1216 - 218 * v;
+      const x = 479 + 232 * u,
+        z = 1209 - 211 * v;
       return world(x, palmHeight(x, z) + 1.5, z);
     },
     36,
@@ -616,7 +689,9 @@ export function mouse() {
           intensity *= Math.max(0, 1 - (time - tap) * s.speed);
           break;
       }
-      mat.color.multiplyScalar(intensity * 1.35).addScalar(0.009);
+      mat.color
+        .multiplyScalar(intensity * (zone === "Underglow" ? 1.35 : 0.86))
+        .addScalar(0.006);
     }
   }
   return { group, illuminate, finish };

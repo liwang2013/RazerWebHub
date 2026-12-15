@@ -1,13 +1,21 @@
-# Verification report for v0.1.2
+# Verification report for v0.1.3
 
 Local environment used Node 24, Vitest and headless Google Chrome on macOS. Playwright opened the production HTML via a file URL with networking disabled. No physical mouse was used.
 
 | Suite | Result | What it checks |
 | --- | --- | --- |
 | Vitest | 23 / 23 | Packet format, queue behavior, capability handling, simulated faults, settings and invalid profiles |
-| Playwright | 9 / 9 | Standalone preview, side seam and rear lighting, shell selection and persistence, edit and discard, JSON round trip, 375 px layout, fallback, invalid and valid simulated interfaces |
+| Playwright | 10 / 10 | Standalone preview, top outline, side seam and rear lighting, shell selection and persistence, edit and discard, JSON round trip, 375 px layout, fallback, invalid and valid simulated interfaces |
 | TypeScript and Vite | Pass | Strict types and one HTML output |
 | USB cable and receiver | Pending | Physical behavior, firmware variations and persistence |
+
+## Top profile in 0.1.3
+
+The [top-view test](../tests/e2e/browser.spec.ts) failed on 0.1.2. The right grip flared near the front and pinched inward at the waist. The revised mesh follows separate curves for the shell rails and rubber edges. The side switches follow the surface of the reshaped thumb ledge.
+
+The test measures the opaque silhouette from the wheel axis at seven cross sections in the black Top view. It normalizes the body length to 1,297 drawing units and compares the left and right radii with a photo reference. On local Chrome at 1440 × 950, the largest absolute deviation across those 14 measurements fell from 49 units to 3. The side seam still measured 6 pixels. These results describe the sampled silhouette only. The heights and material finishes remain estimates.
+
+Rotating the model revealed a partly hidden lower thumb switch and an uneven heel above the diffuser. After adjusting the switch sockets and rear lip, we checked the [black](screenshots/black.png), [white](screenshots/white.png) and [side](screenshots/side.png) renders again. Run `npm run e2e -- --grep "top view follows"` after building to repeat the contour check.
 
 ## Side profile in 0.1.2
 

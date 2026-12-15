@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.1.3
+
+- Rebuilt the right grip and thumb ledge from measured top-view outlines, with a narrower nose and a fuller rear grip.
+- Smoothed the palm and heel, adjusted the wheel opening and center buttons, and refined the finish on the shells and grips.
+- Added a browser check for the rendered outline at seven cross sections and refreshed both high-resolution previews.
+
 ## 0.1.2
 
 - Refitted the shell, thumb rest, grip edges and sloped nose from side, front and rear views.

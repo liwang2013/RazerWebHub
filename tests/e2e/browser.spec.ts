@@ -28,36 +28,96 @@ test("standalone viewer and lighting preview", async ({ page }) => {
   );
 });
 
-test("shell finishes persist locally without staging a device change", async ({
+test.describe("high resolution shell previews", () => {
+  test.use({ deviceScaleFactor: 2 });
+  test("shell finishes persist locally without staging a device change", async ({
+    page,
+  }) => {
+    await page.emulateMedia({ reducedMotion: "reduce" });
+    const black = page.getByRole("button", { name: "Black shell" });
+    const white = page.getByRole("button", { name: "White shell" });
+    await expect(black).toHaveAttribute("aria-pressed", "true");
+    await page.getByRole("button", { name: "Top", exact: true }).click();
+    await page.waitForTimeout(950);
+    const before = await page.locator("canvas").screenshot();
+    if (process.env.CAPTURE)
+      await page
+        .locator("#viewer")
+        .screenshot({ path: "docs/screenshots/black.png" });
+    await white.click();
+    await expect(white).toHaveAttribute("aria-pressed", "true");
+    await expect(page.getByText("Apply changes")).toBeDisabled();
+    await page.waitForTimeout(400);
+    const after = await page.locator("canvas").screenshot();
+    expect(after.equals(before)).toBeFalsy();
+    if (process.env.CAPTURE)
+      await page
+        .locator("#viewer")
+        .screenshot({ path: "docs/screenshots/white.png" });
+    await page.reload();
+    await expect(white).toHaveAttribute("aria-pressed", "true");
+    await page.getByRole("button", { name: "Expand preview" }).click();
+    await black.click();
+    await expect(black).toHaveAttribute("aria-pressed", "true");
+    await expect(page.getByText("Apply changes")).toBeDisabled();
+  });
+});
+
+test("top view follows the thumb rest and right grip outlines", async ({
   page,
 }) => {
   await page.emulateMedia({ reducedMotion: "reduce" });
-  const black = page.getByRole("button", { name: "Black shell" });
-  const white = page.getByRole("button", { name: "White shell" });
-  await expect(black).toHaveAttribute("aria-pressed", "true");
   await page.getByRole("button", { name: "Top", exact: true }).click();
-  await page.waitForTimeout(950);
-  const before = await page.locator("canvas").screenshot();
-  if (process.env.CAPTURE)
-    await page
-      .locator("#viewer")
-      .screenshot({ path: "docs/screenshots/black.png" });
-  await white.click();
-  await expect(white).toHaveAttribute("aria-pressed", "true");
-  await expect(page.getByText("Apply changes")).toBeDisabled();
-  await page.waitForTimeout(400);
-  const after = await page.locator("canvas").screenshot();
-  expect(after.equals(before)).toBeFalsy();
-  if (process.env.CAPTURE)
-    await page
-      .locator("#viewer")
-      .screenshot({ path: "docs/screenshots/white.png" });
-  await page.reload();
-  await expect(white).toHaveAttribute("aria-pressed", "true");
-  await page.getByRole("button", { name: "Expand preview" }).click();
-  await black.click();
-  await expect(black).toHaveAttribute("aria-pressed", "true");
-  await expect(page.getByText("Apply changes")).toBeDisabled();
+  // Distances from the wheel axis in the 1297-unit drawing. Ignore the
+  // translucent floor shadow and LED halo. Derive scale from the body itself.
+  const sample = () =>
+    page.locator("canvas").evaluate((el: HTMLCanvasElement) => {
+      const { width, height } = el;
+      const copy = document.createElement("canvas");
+      copy.width = width;
+      copy.height = height;
+      const ctx = copy.getContext("2d")!;
+      ctx.drawImage(el, 0, 0);
+      const data = ctx.getImageData(0, 0, width, height).data;
+      const solid = (x: number, y: number) =>
+        data[(width * y + x) * 4 + 3] > 238;
+      const spans: number[][] = [];
+      for (let y = 0; y < height; y++) {
+        let left = 0,
+          right = width - 1;
+        while (left < width && !solid(left, y)) left++;
+        if (left === width) continue;
+        while (right > left && !solid(right, y)) right--;
+        spans.push([width / 2 - left, right + 1 - width / 2]);
+      }
+      const scale = spans.length / 1297;
+      return [335, 535, 700, 825, 940, 1030, 1110].map(
+        (z) =>
+          spans[Math.floor((z - 35) * scale)]?.map((r) =>
+            Math.round(r / scale),
+          ) ?? [0, 0],
+      );
+    });
+  const expected = [
+    [311, 305],
+    [340, 313],
+    [431, 318],
+    [440, 329],
+    [440, 332],
+    [399, 323],
+    [347, 302],
+  ];
+  await expect
+    .poll(async () => {
+      const measured = await sample();
+      return Math.max(
+        ...measured.flatMap((pair, i) =>
+          pair.map((radius, side) => Math.abs(radius - expected[i][side])),
+        ),
+      );
+    })
+    .toBeLessThan(10);
+  console.log("Top-view radii", await sample());
 });
 
 test("side view keeps the rear seam narrow and the LEDs at the heel", async ({

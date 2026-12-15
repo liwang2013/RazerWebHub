@@ -12,31 +12,40 @@ export const world = (x: number, h: number, z: number): Vec => [
 // Stations in the top drawing's coordinates. Side elevations are scaled
 // from the cable end to the heel, using the bottom of the feet as zero.
 const stations = [
-  // z, center height below shell, L/R grip radii, shelf, grip height, palm radius, palm edge
-  [35, 132, 179, 178, 0, 115, 210, 128],
-  [74, 174, 224, 220, 0, 141, 210, 160],
-  [143, 207, 258, 254, 0, 200, 210, 210],
-  [193, 236, 276, 270, 0, 238, 210, 240],
-  [335, 285, 298, 283, 0, 286, 210, 290],
-  [455, 340, 302, 282, 0, 322, 210, 328],
-  [535, 367, 298, 280, 6, 341, 210, 360],
-  [590, 383, 292, 276, 75, 351, 210, 370],
-  [646, 398, 284, 272, 131, 359, 218, 379],
-  [760, 414, 255, 256, 166, 366, 211, 385],
-  [825, 418, 240, 246, 184, 364, 207, 384],
-  [865, 416, 229, 240, 187, 359, 201, 380],
-  [940, 401, 215, 229, 193, 339, 188, 364],
-  [981, 388, 215, 225, 190, 318, 187, 346],
-  [1030, 370, 218, 230, 155, 278, 192, 315],
-  [1070, 350, 229, 240, 123, 234, 201, 277],
-  [1110, 325, 248, 253, 91, 176, 216, 226],
-  [1140, 304, 266, 267, 65, 110, 231, 164],
-  [1150, 296, 271, 269, 55, 75, 236, 139],
-  [1168, 281, 263, 261, 19, 78, 245, 101],
-  [1185, 266, 250, 250, 0, 80, 250, 90],
-  [1240, 207, 218, 218, 0, 80, 218, 90],
-  [1305, 122, 111, 111, 0, 80, 111, 90],
-  [1332, 84, 0, 0, 0, 80, 0, 90],
+  // z, crown, left/right rail, thumb edge, grip height, palm radius,
+  // palm edge height, right outer edge. The grip widths are independent
+  // of the rails, particularly where the waist narrows above the heel.
+  [35, 132, 179, 178, 179, 115, 210, 128, 178],
+  [74, 174, 200, 186, 200, 141, 210, 160, 186],
+  [132, 202, 231, 249, 231, 192, 210, 204, 258],
+  [143, 207, 236, 250, 236, 200, 210, 210, 267],
+  [175, 226, 270, 256, 275, 226, 210, 229, 278],
+  [193, 236, 276, 259, 289, 238, 210, 240, 281],
+  [255, 260, 286, 268, 300, 260, 210, 268, 293],
+  [335, 285, 296, 272, 311, 286, 210, 290, 305],
+  [415, 322, 302, 269, 319, 311, 210, 315, 311],
+  [455, 340, 303, 265, 322, 322, 210, 328, 313],
+  [535, 367, 300, 254, 329, 341, 210, 360, 313],
+  [590, 383, 295, 247, 388, 351, 210, 370, 313],
+  [625, 393, 290, 243, 420, 356, 215, 375, 314],
+  [646, 398, 287, 241, 426, 359, 217, 379, 314],
+  [760, 414, 266, 227, 437, 366, 202, 385, 324],
+  [825, 418, 250, 220, 440, 364, 198, 384, 329],
+  [865, 416, 241, 216, 441, 359, 195, 380, 331],
+  [940, 401, 225, 212, 440, 339, 190, 364, 332],
+  [965, 394, 222, 212, 436, 327, 190, 354, 331],
+  [981, 388, 221, 213, 428, 318, 190, 346, 330],
+  [1030, 370, 225, 218, 399, 278, 194, 315, 323],
+  [1070, 350, 234, 227, 374, 234, 201, 277, 315],
+  [1110, 325, 252, 240, 347, 176, 216, 226, 302],
+  [1126, 314, 258, 248, 336, 145, 224, 196, 296],
+  [1140, 304, 266, 253, 326, 110, 231, 164, 265],
+  [1154, 292, 270, 254, 314, 74, 238, 129, 256],
+  [1168, 281, 263, 248, 276, 78, 245, 101, 248],
+  [1185, 266, 250, 250, 250, 80, 250, 90, 250],
+  [1240, 207, 218, 218, 218, 80, 218, 90, 218],
+  [1305, 122, 111, 111, 111, 80, 111, 90, 111],
+  [1332, 84, 0, 0, 0, 80, 0, 90, 0],
 ];
 
 export function section(z: number, col: number) {
@@ -61,26 +70,22 @@ export function section(z: number, col: number) {
 // Project the palm onto a rounded rear arch. The curved edge meets the
 // diffuser at a nearly constant elevation across its entire width.
 export function palmHeight(x: number, z: number) {
-  const peak = section(z, 1) + 14;
-  const normalizedX = (x - 601) / 250;
-  if (z < 1030) {
-    const drop = peak - section(z, 7);
-    return peak - drop * ((x - 601) / section(z, 6)) ** 2;
+  // A continuous cubic fit to the side elevations avoids horizontal
+  // bands from small changes of slope between adjacent measuring points.
+  const t = (z - 820) / 500;
+  const peak = 430 - t * (2 + t * (204 + 108 * t));
+  // Keep the bottom lip level even where the rear arc turns inward.
+  let drop = 74 + 74 * t;
+  if (z >= 1185) {
+    const f = (z - 1185) / 147;
+    const radiusSquared = (1 - f * f) * (1 - 0.16 * f * f) ** 2;
+    drop = (peak - 96) / Math.max(0.0001, radiusSquared);
+  } else if (z > 1000) {
+    const v = (z - 1000) / 185;
+    // Match both the value and slope of the rear section at the join.
+    drop += v * v * (365.1 - 311.3 * v);
   }
-  if (z < 1185) {
-    // Hermite interpolation keeps the slope continuous where the side
-    // swings outward and the rear lip begins its elliptical return.
-    const t = (z - 1030) / 155;
-    const drop =
-      117 +
-      (184 - 117) * t * t * (3 - 2 * t) +
-      155 * t * (1 - t) * (0.68 * (1 - t) + t);
-    return peak - drop * normalizedX ** 2;
-  }
-  const fraction = (z - 1185) / 147;
-  const lip = 96 + 2 * fraction;
-  const ellipse = (peak - lip) / Math.max(1e-6, 1 - fraction ** 2);
-  return peak - ellipse * normalizedX ** 2;
+  return peak - drop * ((x - 601) / 250) ** 2;
 }
 export function crown(x: number, z: number) {
   const u = (x - 601) / 300;
@@ -165,23 +170,23 @@ export function badgeTexture() {
   ctx.scale(2.35, 2.35);
   ctx.lineJoin = "round";
   ctx.lineCap = "round";
-  ctx.lineWidth = 3.5;
+  ctx.lineWidth = 3.1;
   ctx.strokeStyle = "#fff";
   const motif = new Path2D(outline("serpent"));
   for (let i = 0; i < 3; i++) {
     ctx.save();
     ctx.rotate((i * 2 * Math.PI) / 3);
-    ctx.translate(-595, -1107);
+    ctx.translate(-599, -1106);
     ctx.stroke(motif);
     ctx.restore();
   }
   return new T.CanvasTexture(c);
 }
-export function gripTexture() {
+export function gripTexture(white: boolean) {
   const tex = document.createElement("canvas");
   tex.width = tex.height = 128;
   const ctx = tex.getContext("2d")!;
-  ctx.fillStyle = "#888";
+  ctx.fillStyle = white ? "#999" : "#444";
   ctx.fillRect(0, 0, 128, 128);
   for (let j = 0; j < 8; j++)
     for (let i = 0; i < 8; i++) {
@@ -189,7 +194,7 @@ export function gripTexture() {
         y = j * 16 + 8;
       const f = ctx.createLinearGradient(x, y - 8, x, y + 8);
       f.addColorStop(0, "#fff");
-      f.addColorStop(1, "#858585");
+      f.addColorStop(1, white ? "#aaa" : "#777");
       ctx.fillStyle = f;
       ctx.beginPath();
       ctx.moveTo(x, y - 7.7);
@@ -200,7 +205,7 @@ export function gripTexture() {
     }
   const map = new T.CanvasTexture(tex);
   map.wrapS = map.wrapT = T.RepeatWrapping;
-  map.repeat.set(3, 12);
+  map.repeat.set(4, 13);
   map.anisotropy = 4;
   return map;
 }
