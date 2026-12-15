@@ -797,3 +797,60 @@ pre {
   width: auto;
   position: absolute;
 }
+#viewer {
+  --shell: #404248;
+  --side: #222327;
+}
+#viewer[data-finish="white"] {
+  --shell: #f7f7f6;
+  --side: #c9cbcd;
+}
+#viewer[data-finish="black"] .white-part,
+#viewer[data-finish="white"] .black-part {
+  display: none;
+}
+.finishes {
+  display: flex;
+  align-items: center;
+  gap: 2px;
+  margin-left: auto;
+  margin-right: 12px;
+  border-radius: 20px;
+  border: 1px solid #ffffff1f;
+  background: #0a0c10a6;
+  padding: 1px 4px;
+}
+.finishes button {
+  padding: 0;
+  background: transparent;
+  width: 30px;
+  height: 30px;
+  border: 0;
+  border-radius: 50%;
+}
+.finishes button:before {
+  content: "";
+  width: 16px;
+  height: 16px;
+  border-radius: 50%;
+  background: linear-gradient(140deg, #46484b, #111215);
+  box-shadow: inset 0 0 0 1px #ffffff2b;
+}
+.finishes button:last-child:before {
+  background: linear-gradient(135deg, #fff, #c8cad0);
+}
+.finishes button[aria-pressed="true"]:before {
+  outline: 1.5px solid var(--green);
+  outline-offset: 2px;
+}
+#stage.fallback svg.mouse-svg {
+  max-width: 98%;
+}
+@media (max-width: 420px) {
+  #viewBar span {
+    font-size: 12px;
+  }
+  .finishes {
+    margin-right: 4px;
+  }
+}

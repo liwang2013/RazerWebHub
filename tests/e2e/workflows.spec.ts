@@ -61,13 +61,11 @@ test("stores, exports, removes and reimports a profile", async ({ page }) => {
   await expect(button("Delete Test <desk>")).toHaveCount(0);
   await page.locator("#upload").setInputFiles(saved);
   await expect(button("Delete Test <desk>")).toBeVisible();
-  await page
-    .locator("#upload")
-    .setInputFiles({
-      name: "bad.json",
-      mimeType: "application/json",
-      buffer: Buffer.from("{}"),
-    });
+  await page.locator("#upload").setInputFiles({
+    name: "bad.json",
+    mimeType: "application/json",
+    buffer: Buffer.from("{}"),
+  });
   await expect(page.locator("#message")).toContainText("Import failed");
 });
 test("fits small screens across all pages", async ({ page }) => {
@@ -99,6 +97,13 @@ test("keeps settings usable without WebGL or WebHID", async ({ page }) => {
   });
   await page.reload();
   await expect(page.locator(".mouse-svg")).toBeVisible();
+  await expect(page.locator("#leftKey")).toBeVisible();
+  await expect(page.locator("#splitKey")).toBeHidden();
+  await page.getByRole("button", { name: "White shell" }).click();
+  await expect(page.locator("#leftKey")).toBeHidden();
+  await expect(page.locator("#splitKey")).toBeVisible();
+  await expect(page.locator("#cornerKey")).toBeVisible();
+  await expect(page.getByText("Apply changes")).toBeDisabled();
   await page.getByText("Connect mouse").click();
   await expect(page.locator("#message")).toContainText("Chrome");
   await page.getByText("3200", { exact: true }).click();

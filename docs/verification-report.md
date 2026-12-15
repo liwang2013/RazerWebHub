@@ -1,13 +1,19 @@
-# Verification report for v0.1.0
+# Verification report for v0.1.1
 
 Local environment used Node 24, Vitest and headless Google Chrome on macOS. Playwright opened the production HTML via a file URL with networking disabled. No physical mouse was used.
 
 | Suite | Result | What it checks |
 | --- | --- | --- |
 | Vitest | 23 / 23 | Packet format, queue behavior, capability handling, simulated faults, settings and invalid profiles |
-| Playwright | 7 / 7 | Standalone preview, edit and discard, JSON round trip, 375 px layout, fallback, invalid and valid simulated interfaces |
+| Playwright | 8 / 8 | Standalone preview, shell selection and persistence, edit and discard, JSON round trip, 375 px layout, fallback, invalid and valid simulated interfaces |
 | TypeScript and Vite | Pass | Strict types and one HTML output |
 | USB cable and receiver | Pending | Physical behavior, firmware variations and persistence |
+
+## Model checks in 0.1.1
+
+The new shell test failed against 0.1.0 because the viewer had no finish controls. On the rebuilt file the test compares the canvases before and after switching finishes, reloads to confirm the preference and checks that changing finishes alone leaves Apply disabled. The fallback test also checks that the split front key only appears on white. Desktop and mobile images were captured from the standalone build.
+
+The first render showed a visible break at the center of the rear diffuser and excessive grain on white plastic. Closing the rear section and reducing texture contrast corrected these artifacts. The [black](screenshots/black.png) and [white](screenshots/white.png) previews use the same viewing angle and lighting setting.
 
 ## Findings and corrections
 

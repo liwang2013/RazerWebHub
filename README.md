@@ -9,6 +9,14 @@ An unofficial browser-based Razer mouse configurator for macOS. Explore the Basi
 
 ![RazerWebHub in demo mode with a rotatable mouse and controls for sensitivity, polling rate and lighting](docs/screenshots/overview.png)
 
+### Preview the two finishes
+
+Choose a swatch in the upper right of the viewer. The white model has a split front key and two center buttons. The black model has a continuous left key and one center rocker. This choice stays in your browser, separate from lighting and device profiles.
+
+| Black | White |
+| --- | --- |
+| ![Black shell with one center rocker](docs/screenshots/black.png) | ![White shell with two center keys](docs/screenshots/white.png) |
+
 ## Try it in a minute
 
 1. Open the demo. It starts with a virtual mouse and asks for no hardware permission.
@@ -50,6 +58,6 @@ The first HTML prototype grew out of a Synapse Web pairing problem. A coding age
 
 ## Credits and license
 
-[MacRazer](https://github.com/SorcRR/MacRazer) and [OpenRazer](https://github.com/openrazer/openrazer) provided protocol references. This implementation builds on the original WebHID HTML prototype. The model is an original approximation, including a custom palm emblem. It does not use a vendor CAD asset.
+[MacRazer](https://github.com/SorcRR/MacRazer) and [OpenRazer](https://github.com/openrazer/openrazer) provided protocol references. This implementation builds on the original WebHID HTML prototype. The procedural model and palm artwork approximate two supplied top-view references. Side height and curvature are estimates. No vendor CAD file or source photographs are bundled.
 
 [MIT](LICENSE) for this project. The standalone file includes notices for [Three.js](https://github.com/mrdoob/three.js) and [Lucide](https://lucide.dev/). Razer and Basilisk are trademarks of their respective owners. RazerWebHub is an independent project, unaffiliated with Razer Inc.

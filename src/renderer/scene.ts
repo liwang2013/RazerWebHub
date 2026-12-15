@@ -13,7 +13,7 @@ export function scene(host: HTMLElement, navigate: (page: string) => void) {
   host.append(el);
   const world = new T.Scene(),
     camera = new T.OrthographicCamera(-4, 4, 4, -4, 0.01, 90);
-  const { group, illuminate } = mouse();
+  const { group, illuminate, finish } = mouse();
   world.add(group);
   world.add(new T.HemisphereLight(0xf1f6ff, 0x737682, 1.18));
   function light(
@@ -45,7 +45,7 @@ export function scene(host: HTMLElement, navigate: (page: string) => void) {
   shadow.rotation.x = -Math.PI / 2;
   world.add(shadow);
   const angles: Record<string, number[]> = {
-    "3D": [-0.78, 0.84],
+    "3D": [-0.62, 1.01],
     Top: [0, 1.57],
     Side: [-Math.PI / 2, 0.12],
   };
@@ -66,7 +66,8 @@ export function scene(host: HTMLElement, navigate: (page: string) => void) {
       ),
       camera,
     );
-    return ray.intersectObject(group, true)[0]?.object.name;
+    return ray.intersectObject(group, true).find((hit) => hit.object.visible)
+      ?.object.name;
   }
   el.onpointerdown = (e) => {
     el.setPointerCapture(e.pointerId);
@@ -142,6 +143,10 @@ export function scene(host: HTMLElement, navigate: (page: string) => void) {
   }
   requestAnimationFrame(frame);
   return {
+    finish(white: boolean) {
+      finish(white);
+      dirty = true;
+    },
     update(s: typeof defaults) {
       settings = s;
       dirty = true;

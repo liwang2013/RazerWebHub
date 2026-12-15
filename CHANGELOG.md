@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.1.1
+
+- Rebuilt the Basilisk shell, buttons, wheel, grips and palm artwork from two top-view references.
+- Added black and white finishes to the Three.js viewer and static fallback. Each has a distinct button layout. The viewer remembers this choice independently of mouse settings.
+- Added a browser regression test for finish changes and persistence.
+
 ## 0.1.0
 
 - Reworked the single-page prototype into a TypeScript project with an offline HTML build.

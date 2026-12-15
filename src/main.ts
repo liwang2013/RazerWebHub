@@ -81,6 +81,13 @@ let snap: Snapshot = {
 let draft = structuredClone(defaults);
 let profile = "Default",
   savedProfile = "Default";
+const finishKey = "razerwebhub.finish";
+let whiteShell = false;
+try {
+  whiteShell = localStorage.getItem(finishKey) === "white";
+} catch {
+  /* File origins can deny storage. */
+}
 let display: ReturnType<typeof scene> | undefined;
 const key = "razerwebhub.profiles.v1";
 const profiles = new Map<string, Settings>(Object.entries(presets));
@@ -295,10 +302,16 @@ function render() {
   actions();
 }
 function views() {
-  if (!display) return;
+  $("viewer").dataset.finish = whiteShell ? "white" : "black";
+  const chooser = `<div class="finishes" role="group" aria-label="Preview finish">
+  ${["Black", "White"].map((v, i) => `<button data-act="finish-${v}" aria-label="${v} shell" aria-pressed="${whiteShell === Boolean(i)}" title="${v} shell · preview only"></button>`).join("")}</div>`;
+  if (!display) {
+    $("viewBar").innerHTML = `<span>Static preview</span>${chooser}`;
+    return;
+  }
   $("viewer").classList.toggle("expanded", expanded);
   $("viewBar").innerHTML =
-    `<span>${icon(Box)} Device preview</span>${btn("expand", expanded ? "Close expanded preview" : "Expand preview", expanded ? Minimize : Maximize)}`;
+    `<span>${icon(Box)} Device preview</span>${chooser}${btn("expand", expanded ? "Close expanded preview" : "Expand preview", expanded ? Minimize : Maximize)}`;
   $("views").innerHTML =
     `<span>${icon(Rotate3d)} Drag to rotate</span><div class="segments">${["3D", "Top", "Side"].map((v) => `<button data-act="view-${v}" aria-pressed="${v === view}">${v}</button>`).join("")}</div>`;
 }
@@ -386,8 +399,22 @@ function navigate(p: string) {
 }
 async function click(a: string) {
   if (busy) return;
-  notice("");
   const [cmd, val] = a.split("-");
+  if (cmd === "finish") {
+    whiteShell = val === "White";
+    try {
+      localStorage.setItem(finishKey, whiteShell ? "white" : "black");
+    } catch {
+      /* Keep the in-memory choice. */
+    }
+    display?.finish(whiteShell);
+    views();
+    $("viewBar")
+      .querySelector<HTMLButtonElement>(`[data-act="finish-${val}"]`)
+      ?.focus({ preventScroll: true });
+    return;
+  }
+  notice("");
   const idx = Number(val),
     entry = [...profiles][idx];
   if (Object.hasOwn(pages, a)) {
@@ -626,12 +653,12 @@ async function start() {
     `<a class="square" aria-label="GitHub repository" href="https://github.com/liwang2013/RazerWebHub" target="_blank" rel="noopener noreferrer">${icon(Github)}</a>`;
   try {
     display = scene($("stage"), navigate);
-    views();
+    display.finish(whiteShell);
   } catch {
     $("stage").innerHTML = fallback;
     $("stage").classList.add("fallback");
-    $("viewBar").textContent = "Static preview · WebGL unavailable";
   }
+  views();
   await demo();
   render();
 }
