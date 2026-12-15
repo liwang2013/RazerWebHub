@@ -1,0 +1,29 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#0d0f11">
+<meta name="description" content="An unofficial WebHID configurator for the Razer Basilisk V4 Pro. Preview lighting and tune DPI in the browser.">
+<title>RazerWebHub · Basilisk V4 Pro</title>
+</head>
+<body>
+<header><div class="wrap">
+<div class="brand"><svg width="33" height="34" viewBox="0 0 36 36" aria-hidden="true"><path fill="currentColor" d="M1 29 13 6h7L8 29zm11 0L24 6h11l-7 13h-6l4-8-9 18zm9-7h7l6 7h-8z"/></svg>Razer<span>WebHub</span></div>
+<nav></nav><div id="tools"></div>
+</div></header>
+<main class="wrap">
+<div id="intro"></div>
+<div id="message" role="status" hidden></div>
+<div class="layout">
+<section id="viewer">
+<div id="stage"></div><div id="viewBar"></div><div id="views"></div>
+</section>
+<div id="controls"></div>
+</div>
+<section id="actions"></section>
+<footer>Independent project · Not affiliated with Razer Inc.<span>RazerWebHub &nbsp; v0.1.0</span></footer>
+</main>
+<dialog><div id="diagnostics"></div></dialog>
+<input id="upload" type="file" accept=".json" hidden>
+<script type="module" src="/src/main.ts"></script>
+</body></html>
