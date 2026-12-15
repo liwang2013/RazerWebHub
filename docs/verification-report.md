@@ -1,13 +1,19 @@
-# Verification report for v0.1.1
+# Verification report for v0.1.2
 
 Local environment used Node 24, Vitest and headless Google Chrome on macOS. Playwright opened the production HTML via a file URL with networking disabled. No physical mouse was used.
 
 | Suite | Result | What it checks |
 | --- | --- | --- |
 | Vitest | 23 / 23 | Packet format, queue behavior, capability handling, simulated faults, settings and invalid profiles |
-| Playwright | 8 / 8 | Standalone preview, shell selection and persistence, edit and discard, JSON round trip, 375 px layout, fallback, invalid and valid simulated interfaces |
+| Playwright | 9 / 9 | Standalone preview, side seam and rear lighting, shell selection and persistence, edit and discard, JSON round trip, 375 px layout, fallback, invalid and valid simulated interfaces |
 | TypeScript and Vite | Pass | Strict types and one HTML output |
 | USB cable and receiver | Pending | Physical behavior, firmware variations and persistence |
+
+## Side profile in 0.1.2
+
+The white Side view exposed a wedge of dark backing between the grip and palm. At the desktop test viewport of 1440 × 950, a horizontal scan 54.5% down the canvas measured 34 dark pixels in 0.1.1. The same scan measured 6 pixels in 0.1.2 on local Chrome. This measures one slice of the rendered seam, including the change to a level side camera.
+
+The [browser test](../tests/e2e/browser.spec.ts) also checks that the green diffuser is confined to the heel. Visual review of both sides, the front, rear, top and oblique views caught an exposed front edge and an uneven reflection at the heel. The revised model closes the front apron and interpolates surface normals at the rear join. [Inspect the side view](screenshots/side.png).
 
 ## Model checks in 0.1.1
 

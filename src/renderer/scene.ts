@@ -47,7 +47,7 @@ export function scene(host: HTMLElement, navigate: (page: string) => void) {
   const angles: Record<string, number[]> = {
     "3D": [-0.62, 1.01],
     Top: [0, 1.57],
-    Side: [-Math.PI / 2, 0.12],
+    Side: [-Math.PI / 2, 0],
   };
   let [theta, phi] = angles["3D"],
     goal = angles["3D"],
@@ -87,7 +87,7 @@ export function scene(host: HTMLElement, navigate: (page: string) => void) {
     drag.x = e.clientX;
     drag.y = e.clientY;
     theta -= dx * 0.011;
-    phi = T.MathUtils.clamp(phi + dy * 0.01, 0.044, 1.57);
+    phi = T.MathUtils.clamp(phi + dy * 0.01, 0, 1.57);
     goal = [theta, phi];
     dirty = true;
   };
@@ -133,7 +133,7 @@ export function scene(host: HTMLElement, navigate: (page: string) => void) {
     dirty = false;
     theta += (goal[0] - theta) * 0.19;
     phi += (goal[1] - phi) * 0.19;
-    const center = new T.Vector3(0, 0.87, 0);
+    const center = new T.Vector3(0, 1.05, 0);
     camera.position
       .setFromSphericalCoords(16, Math.PI / 2 - phi, theta)
       .add(center);

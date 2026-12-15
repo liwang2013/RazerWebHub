@@ -59,3 +59,63 @@ test("shell finishes persist locally without staging a device change", async ({
   await expect(black).toHaveAttribute("aria-pressed", "true");
   await expect(page.getByText("Apply changes")).toBeDisabled();
 });
+
+test("side view keeps the rear seam narrow and the LEDs at the heel", async ({
+  page,
+}) => {
+  await page.emulateMedia({ reducedMotion: "reduce" });
+  await page.getByRole("button", { name: "White shell" }).click();
+  await page.getByRole("button", { name: "Side", exact: true }).click();
+  const canvas = page.locator("canvas");
+  // The lower third of the white shell crosses the grip, dark join and palm.
+  // Sample the actual rendered frame, including any exposed black backing.
+  const inspect = () =>
+    canvas.evaluate((el: HTMLCanvasElement) => {
+      const { width, height } = el;
+      const copy = document.createElement("canvas");
+      copy.width = width;
+      copy.height = height;
+      const context = copy.getContext("2d")!;
+      context.drawImage(el, 0, 0);
+      const row = context.getImageData(
+        0,
+        Math.round(0.545 * height),
+        width,
+        1,
+      ).data;
+      const start = Math.round(width * 0.68);
+      let x = start;
+      while (x < width && row[x * 4] > 92 && row[x * 4 + 3] > 200) x++;
+      const edge = x;
+      while (x < width && (row[x * 4] < 93 || row[x * 4 + 3] < 200)) x++;
+      const data = context.getImageData(0, 0, width, height).data;
+      let tailPixels = 0,
+        basePixels = 0;
+      for (let i = 0; i < data.length; i += 4) {
+        if (data[i + 3] < 225 || data[i + 1] - data[i] < 90) continue;
+        const y = Math.floor(i / 4 / width) / height;
+        if (y < 0.57) continue;
+        if ((i / 4) % width > width * 0.73) tailPixels++;
+        else basePixels++;
+      }
+      return {
+        gripVisible: edge > start,
+        seam: x - edge,
+        tailPixels,
+        basePixels,
+      };
+    });
+  await expect
+    .poll(async () => (await inspect()).tailPixels)
+    .toBeGreaterThan(30);
+  const result = await inspect();
+  console.log("Side-view sample", result);
+  expect(result.gripVisible).toBe(true);
+  expect(result.seam).toBeGreaterThan(0);
+  expect(result.seam).toBeLessThan(15);
+  expect(result.basePixels).toBe(0);
+  if (process.env.CAPTURE)
+    await page
+      .locator("#viewer")
+      .screenshot({ path: "docs/screenshots/side.png" });
+});

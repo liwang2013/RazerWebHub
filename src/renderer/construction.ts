@@ -9,28 +9,36 @@ export const world = (x: number, h: number, z: number): Vec => [
   h / 200,
   (z - 685) / 200,
 ];
+// Stations in the top drawing's coordinates. Side elevations are scaled
+// from the cable end to the heel, using the bottom of the feet as zero.
 const stations = [
-  // length, crown height, left and right shoulders, thumb shelf extension
-  [35, 112, 174, 158, 0],
-  [143, 158, 261, 257, 0],
-  [205, 176, 282, 278, 0],
-  [335, 219, 302, 290, 0],
-  [455, 263, 306, 291, 0],
-  [535, 301, 303, 287, 6],
-  [590, 325, 299, 284, 76],
-  [646, 346, 293, 281, 131],
-  [760, 383, 272, 271, 166],
-  [865, 408, 253, 263, 187],
-  [940, 412, 245, 260, 193],
-  [981, 409, 244, 260, 187],
-  [1070, 383, 249, 265, 123],
-  [1145, 339, 259, 269, 53],
-  [1185, 304, 255, 255, 0],
-  [1240, 236, 218, 218, 0],
-  [1305, 136, 111, 111, 0],
-  [1325, 97, 58, 58, 0],
-  [1332, 70, 0, 0, 0],
+  // z, center height below shell, L/R grip radii, shelf, grip height, palm radius, palm edge
+  [35, 132, 179, 178, 0, 115, 210, 128],
+  [74, 174, 224, 220, 0, 141, 210, 160],
+  [143, 207, 258, 254, 0, 200, 210, 210],
+  [193, 236, 276, 270, 0, 238, 210, 240],
+  [335, 285, 298, 283, 0, 286, 210, 290],
+  [455, 340, 302, 282, 0, 322, 210, 328],
+  [535, 367, 298, 280, 6, 341, 210, 360],
+  [590, 383, 292, 276, 75, 351, 210, 370],
+  [646, 398, 284, 272, 131, 359, 218, 379],
+  [760, 414, 255, 256, 166, 366, 211, 385],
+  [825, 418, 240, 246, 184, 364, 207, 384],
+  [865, 416, 229, 240, 187, 359, 201, 380],
+  [940, 401, 215, 229, 193, 339, 188, 364],
+  [981, 388, 215, 225, 190, 318, 187, 346],
+  [1030, 370, 218, 230, 155, 278, 192, 315],
+  [1070, 350, 229, 240, 123, 234, 201, 277],
+  [1110, 325, 248, 253, 91, 176, 216, 226],
+  [1140, 304, 266, 267, 65, 110, 231, 164],
+  [1150, 296, 271, 269, 55, 75, 236, 139],
+  [1168, 281, 263, 261, 19, 78, 245, 101],
+  [1185, 266, 250, 250, 0, 80, 250, 90],
+  [1240, 207, 218, 218, 0, 80, 218, 90],
+  [1305, 122, 111, 111, 0, 80, 111, 90],
+  [1332, 84, 0, 0, 0, 80, 0, 90],
 ];
+
 export function section(z: number, col: number) {
   let i = 0;
   while (i < stations.length - 2 && z > stations[i + 1][0]) i++;
@@ -50,14 +58,46 @@ export function section(z: number, col: number) {
         (t * (d[col] - b[col])) / (d[0] - b[0]))
   );
 }
+// Project the palm onto a rounded rear arch. The curved edge meets the
+// diffuser at a nearly constant elevation across its entire width.
+export function palmHeight(x: number, z: number) {
+  const peak = section(z, 1) + 14;
+  const normalizedX = (x - 601) / 250;
+  if (z < 1030) {
+    const drop = peak - section(z, 7);
+    return peak - drop * ((x - 601) / section(z, 6)) ** 2;
+  }
+  if (z < 1185) {
+    // Hermite interpolation keeps the slope continuous where the side
+    // swings outward and the rear lip begins its elliptical return.
+    const t = (z - 1030) / 155;
+    const drop =
+      117 +
+      (184 - 117) * t * t * (3 - 2 * t) +
+      155 * t * (1 - t) * (0.68 * (1 - t) + t);
+    return peak - drop * normalizedX ** 2;
+  }
+  const fraction = (z - 1185) / 147;
+  const lip = 96 + 2 * fraction;
+  const ellipse = (peak - lip) / Math.max(1e-6, 1 - fraction ** 2);
+  return peak - ellipse * normalizedX ** 2;
+}
 export function crown(x: number, z: number) {
   const u = (x - 601) / 300;
   const ridge = section(z, 1);
-  const rear = T.MathUtils.smoothstep(z, 490, 1090);
-  const drop = (91 + rear * 63) * Math.abs(u) ** 2.55;
-  const scallop =
-    15 * Math.exp(-(((Math.abs(u) - 0.54) / 0.29) ** 2)) * (1 - rear);
-  return ridge - drop - scallop - 26 * u * Math.sin(z / 435);
+  const scallop = 10 * Math.exp(-(((Math.abs(u) - 0.54) / 0.29) ** 2));
+  const width = section(z, u < 0 ? 2 : 3);
+  const slope = T.MathUtils.smoothstep(z, 140, 360);
+  const front =
+    ridge -
+    (ridge - section(z, 5) - 3) * Math.abs((x - 601) / width) ** 2.2 -
+    scallop -
+    (u > 0 ? 26 : 12) * u * slope;
+  return T.MathUtils.lerp(
+    front,
+    palmHeight(x, z) - 14,
+    T.MathUtils.smoothstep(z, 560, 790),
+  );
 }
 const paths = new DOMParser().parseFromString(outlines, "image/svg+xml");
 export function outline(id: string) {

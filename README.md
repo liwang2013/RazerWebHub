@@ -17,6 +17,8 @@ Choose a swatch in the upper right of the viewer. The white model has a split fr
 | --- | --- |
 | ![Black shell with one center rocker](docs/screenshots/black.png) | ![White shell with two center keys](docs/screenshots/white.png) |
 
+[Side view with four thumb buttons and a rear diffuser](docs/screenshots/side.png)
+
 ## Try it in a minute
 
 1. Open the demo. It starts with a virtual mouse and asks for no hardware permission.
@@ -58,6 +60,6 @@ The first HTML prototype grew out of a Synapse Web pairing problem. A coding age
 
 ## Credits and license
 
-[MacRazer](https://github.com/SorcRR/MacRazer) and [OpenRazer](https://github.com/openrazer/openrazer) provided protocol references. This implementation builds on the original WebHID HTML prototype. The procedural model and palm artwork approximate two supplied top-view references. Side height and curvature are estimates. No vendor CAD file or source photographs are bundled.
+[MacRazer](https://github.com/SorcRR/MacRazer) and [OpenRazer](https://github.com/openrazer/openrazer) provided protocol references. This implementation builds on the original WebHID HTML prototype. The procedural model approximates the supplied top, side, front and rear views. The dimensions are estimates from images. No vendor CAD file or source photographs are bundled.
 
 [MIT](LICENSE) for this project. The standalone file includes notices for [Three.js](https://github.com/mrdoob/three.js) and [Lucide](https://lucide.dev/). Razer and Basilisk are trademarks of their respective owners. RazerWebHub is an independent project, unaffiliated with Razer Inc.

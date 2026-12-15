@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.1.2
+
+- Refitted the shell, thumb rest, grip edges and sloped nose from side, front and rear views.
+- Narrowed the rear seam, moved the diffuser to the heel and modeled the fourth thumb button.
+- Leveled the Side camera and added a browser regression test for the rendered seam and lighting.
+
 ## 0.1.1
 
 - Rebuilt the Basilisk shell, buttons, wheel, grips and palm artwork from two top-view references.

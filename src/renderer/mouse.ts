@@ -4,6 +4,7 @@ import type { Settings } from "../settings";
 import {
   cap,
   crown,
+  palmHeight,
   world,
   section,
   badgeTexture,
@@ -106,14 +107,14 @@ export function mouse() {
     shell.color.set(white ? 0xdfe0dd : 0x27292d);
     keys.color.set(white ? 0xe3e4e0 : 0x2a2c30);
     grip.color.set(white ? 0xdadbd8 : 0x2a2c30);
-    shoulder.color.set(white ? 0xc7c9cb : 0x232529);
+    shoulder.color.set(white ? 0xc7c9cb : 0x37393f);
     for (const item of variants) item.part.visible = item.white === white;
   }
-  add(cap("palm", 598, 961, 14, 26, 6), shell);
-  add(cap("rightKey", 745, 335, 14, 36, 6), keys);
-  variant(add(cap("leftKey", 455, 407, 14, 36, 6), keys), false);
-  variant(add(cap("splitKey", 455, 407, 14, 36, 6), keys), true);
-  variant(add(cap("cornerKey", 372, 197, 17, 31, 4), keys), true);
+
+  add(cap("rightKey", 745, 335, 14, 18, 5), keys);
+  variant(add(cap("leftKey", 455, 407, 14, 18, 5), keys), false);
+  variant(add(cap("splitKey", 455, 407, 14, 18, 5), keys), true);
+  variant(add(cap("cornerKey", 372, 197, 17, 21, 4), keys), true);
   for (const [id, x] of [
     ["arrowL", 525],
     ["arrowR", 677],
@@ -126,94 +127,244 @@ export function mouse() {
     ["dpiKey", 606],
   ] as const) {
     variant(
-      add(cap(id, 601, z, 10, 16, 5), controls, "Performance"),
+      add(cap(id, 601, z, 23, 28, 5), controls, "Performance"),
       id !== "rocker",
     );
   }
-  const zAt = (v: number) => 143 + 1189 * v;
-  // Sloping piano-black backbone, visible between the three major panels.
+  // The plan outline and the elevation share a station at the start of
+  // the tail. Both halves of the frame terminate on this same arc.
+  const heel = 1185;
+  const gripEnd = 1150;
+  const span = (v: number, start: number, end: number) =>
+    start + (end - start) * v;
+  function palm(u: number, t: number): Vec {
+    const across = 2 * u - 1;
+    const start = 738 - 102 * across + Math.pow(Math.abs(across), 15) * 19;
+    const z = span(t, start, heel);
+    const width = section(z, 6);
+    const x = 601 + across * width;
+    const bevel =
+      3 * (Math.pow(Math.abs(across), 80) + Math.exp(-(z - start) / 3));
+    return world(x, palmHeight(x, z) - bevel, z);
+  }
+  // Both panels share an analytic normal field across the transverse join.
+  function shellSurface(
+    point: (u: number, t: number) => Vec,
+    cols: number,
+    rows: number,
+  ) {
+    const mesh = patch(shell, point, cols, rows);
+    const { position, normal } = mesh.geometry.attributes;
+    for (let i = 0; i < position.count; i++) {
+      const x = position.getX(i) * 200 + 601,
+        z = position.getZ(i) * 200 + 685;
+      if (Math.abs(z - heel) > 14 || Math.abs(x - 601) > 240) continue;
+      const slopeX = palmHeight(x - 0.5, z) - palmHeight(x + 0.5, z);
+      const slopeZ = palmHeight(x, z - 0.5) - palmHeight(x, z + 0.5);
+      const sign = Math.sign(normal.getY(i)) || 1;
+      const scale = sign / Math.hypot(slopeX, 1, slopeZ);
+      normal.setXYZ(i, scale * slopeX, scale, scale * slopeZ);
+    }
+  }
+  shellSurface(palm, 100, 108);
+  function capEnd(u: number, v: number): Vec {
+    const a = (u - 0.5) * pi;
+    const z = heel + 147 * v * Math.cos(a);
+    const x = 601 + 250 * v * Math.sin(a);
+    return world(x, palmHeight(x, z) - 3 * v ** 80, z);
+  }
+  shellSurface(capEnd, 120, 65);
   patch(
-    spine,
+    shell,
     (u, v) => {
-      const z = zAt(v),
-        x = 601 + (2 * u - 1) * section(z, u < 0.5 ? 2 : 3);
-      return world(x, crown(x, z), z);
+      const [x, y, z] = capEnd(u, 1);
+      return [x * (1 - v * 0.01), y * (1 - v) + 0.418 * v, z - 0.026 * v];
     },
-    90,
-    135,
-  );
-  patch(
-    black,
-    (u, v) => {
-      const x = 601 + (2 * u - 1) * section(143, u < 0.5 ? 2 : 3);
-      return world(x, 22 + (crown(x, 143) - 22) * v, 143);
-    },
-    64,
+    120,
     2,
   );
-  // Recessed plug opening on the front fascia.
-  box(world(601, 82, 142), [0.52, 0.197, 0.056], rim, 0.028);
-  box(world(601, 82, 136), [0.474, 0.161, 0.04], black, 0.019);
-  box(world(601, 82, 133), [0.31, 0.03, 0.04], edge, 0.01);
+  for (const end of [0, 1]) {
+    patch(
+      shell,
+      (t, v) => {
+        const [x, y, z] = palm(end, t);
+        return [x, y - v * 0.078, z];
+      },
+      108,
+      2,
+    );
+  }
   patch(
-    black,
+    shell,
     (u, v) => {
-      const z = zAt(v);
-      return world(
-        601 + (2 * u - 1) * section(z, u < 0.5 ? 2 : 3) * 0.96,
-        12,
-        z,
-      );
+      const [x, y, z] = palm(u, 0);
+      return [x, y - v * 0.109, z + v * 0.012];
     },
-    10,
-    140,
+    80,
+    2,
   );
+  const nose = 143;
+  // Recess the center for the connector and sweep each side of the nose
+  // back to the first foot. Both cheeks tuck under the leading key edges.
   for (const side of [-1, 1]) {
-    // Grip descends into a scalloped valley, then flares out into the thumb shelf.
+    const outer = section(nose, side < 0 ? 2 : 3);
+    function cheek(u: number, v: number): Vec {
+      const r = span(u, 83, outer);
+      const tip = side < 0 ? 92 : 55;
+      const start = span(u, tip, 143);
+      const x = 601 + side * r;
+      const height = Math.min(crown(x, start) - 12, section(start, 1) - 16);
+      return world(x, span(v, height, 5), span(v, start, 227));
+    }
+    patch(black, cheek, 42, 4);
+    patch(
+      black,
+      (u, v) => {
+        const [x, y, z] = cheek(1, v);
+        const join = 143 + 70 * v;
+        return [x + side * 0.003, y, span(u, z, (join - 685) / 200 + 0.04)];
+      },
+      2,
+      18,
+    );
+    patch(
+      rim,
+      (u, v) => {
+        const [x, h, z] = cheek(u, 0);
+        return [
+          x,
+          h + v * (crown(x * 200 + 601, 143) / 200 - h - 0.042),
+          span(v, z, (143 - 685) / 200),
+        ];
+      },
+      42,
+      12,
+    );
+    patch(
+      black,
+      (u, v) => {
+        const [x, h, z] = cheek(0, v);
+        return [x, h, span(u, z, (143 + 84 * v - 685) / 200)];
+      },
+      4,
+      8,
+    );
+  }
+  // Taper the black apron toward the feet on the front and rear faces.
+  function fascia(u: number, v: number): Vec {
+    const x = 601 + (2 * u - 1) * section(nose, u < 0.5 ? 2 : 3);
+    const h = crown(x, nose);
+    return world(x, span(v, h, 5), nose + 84 * v);
+  }
+  patch(black, fascia, 64, 5);
+  for (const [height, width, thickness, offset, material] of [
+    [83, 0.54, 0.24, 0, rim],
+    [83, 0.49, 0.19, -5, black],
+    [83, 0.32, 0.038, -10, edge],
+  ] as const) {
+    const plug = box(
+      world(601, height, 192 + offset),
+      [width, thickness, 0.055],
+      material,
+      0.025,
+    );
+    plug.rotation.x = -0.38;
+  }
+  for (const side of [-1, 1]) {
+    const col = side < 0 ? 2 : 3;
+    const gripHeight = (z: number) =>
+      section(z, 5) -
+      (side > 0 ? 24 * (1 - T.MathUtils.smoothstep(z, 345, 740)) : 0);
+    const gripStart = side < 0 ? 185 : 116;
+    // The narrow rail is a loft between the rubber and palm edges.
+    // A constant-width strip in plan would expand at the back in side view.
+    patch(
+      spine,
+      (u, t) => {
+        const z = span(t, nose, heel);
+        const radius = section(z, col);
+        const inside = Math.min(radius, section(z, 6));
+        const r =
+          u < 0.85
+            ? (inside * u) / 0.85
+            : span((u - 0.85) / 0.15, inside, radius);
+        const x = 601 + side * r;
+        const top = crown(x, z);
+        const edge = span(
+          (u - 0.85) / 0.15,
+          section(z, 7) - 12,
+          gripHeight(z) + 2,
+        );
+        const h =
+          u < 0.85
+            ? top
+            : T.MathUtils.lerp(top, edge, T.MathUtils.smoothstep(z, 520, 790));
+        return world(x, h, z);
+      },
+      60,
+      174,
+    );
+    const belly = (z: number) =>
+      side < 0
+        ? 32 + 40 * T.MathUtils.smoothstep(z, 926, 1150)
+        : 50 + 19 * T.MathUtils.smoothstep(z, 915, 1150);
     function wall(z: number, v: number): Vec {
-      const width = section(z, side < 0 ? 2 : 3);
+      const width = section(z, col);
       const shelf = side < 0 ? section(z, 4) : 0;
       const swell =
-        T.MathUtils.smoothstep(z, 143, 225) *
-        (1 - T.MathUtils.smoothstep(z, 1060, 1220));
-      const top = crown(601 + side * width, z);
+        T.MathUtils.smoothstep(z, 143, 320) *
+        (1 - T.MathUtils.smoothstep(z, 1060, 1175));
       const radius =
         width +
-        swell * ((side < 0 ? 11 : 48) * Math.sin(v * pi * 0.86) + 12 * v) +
-        shelf * (v ** 4 - 0.09 * Math.sin(v * pi));
-      return [601 + side * radius, top * (1 - v) + 38 * v, z];
+        swell * ((side < 0 ? 14 : 44) * Math.sin(v * pi * 0.82) + 22 * v) +
+        shelf * (v ** 4 - 0.107 * Math.sin(v * pi));
+      return [601 + side * radius, span(v, gripHeight(z), belly(z)), z];
     }
-    patch(black, (v, t) => world(...wall(zAt(t), v)), 32, 150);
-    // Wrap the molded rubber over the upper shoulder and across the shelf.
+    patch(
+      black,
+      (v, t) => {
+        const z = span(t, nose, heel);
+        const [x, y] = wall(z, v);
+        const offset =
+          (crown(601 + side * section(z, col), z) - gripHeight(z)) *
+          (1 - T.MathUtils.smoothstep(z, 520, 790));
+        return world(
+          x,
+          y + (1 - v) * (Math.max(0, offset) + 1),
+          z + v * 70 * (1 - T.MathUtils.smoothstep(z, 143, 295)),
+        );
+      },
+      34,
+      168,
+    );
+    // Both ends of the side panel follow the compound slope of the shell.
     function panel(v: number, t: number): Vec {
-      const z =
-        (side < 0 ? 174 : 145) +
-        (side < 0 ? 982 : 980) * t +
-        (1 - v) * t ** 12 * 30;
-      const [x, y] = wall(z, 0.98 * v);
-      const lip = 1 - Math.exp(-Math.min(t, 1 - t) * 90);
-      return world(
-        x + side * (1 + lip * (5 + 9 * Math.sin(pi * v))),
-        y + lip * 8 * (1 - v),
-        z,
-      );
+      const start = gripStart + (side < 0 ? 121 : 92) * v;
+      const z = span(t, start, gripEnd);
+      const [x, y] = wall(z, v);
+      const lip = 1 - Math.exp(-Math.min(t, 1 - t) * 78);
+      return world(x + side * (3 + lip * (5 + 4 * Math.sin(pi * v))), y, z);
     }
-    patch(grip, panel, 52, 150);
+    patch(grip, panel, 48, 156);
     for (const e of [0, 1]) {
       patch(
         shoulder,
         (u, t) => {
           const [x, y, z] = panel(e, t);
-          return [x - side * u * 0.09, y - u * 0.07, z];
+          return [x - side * u * 0.051, y - u * (e === 0 ? 0.024 : 0.027), z];
         },
         3,
-        128,
+        156,
       );
       patch(
         shoulder,
         (v, t) => {
           const [x, y, z] = panel(v, e);
-          return [x - side * t * 0.095, y - t * 0.05, z + (e - 0.5) * t * 0.04];
+          return [
+            x - side * t * 0.075,
+            y - t * 0.018,
+            z + (e - 0.5) * t * 0.024,
+          ];
         },
         32,
         3,
@@ -222,59 +373,84 @@ export function mouse() {
     patch(
       rim,
       (v, t) => {
-        const [x, , z] = wall(zAt(t), 1);
+        const z = span(t, nose, heel);
+        const [x, h] = wall(z, 1);
+        const advance =
+          (70 + 14 * v) * (1 - T.MathUtils.smoothstep(z, nose, 316));
         return world(
-          601 + (x - 601) * (1 - v * 0.042),
-          39 - v * 32,
-          685 + (z - 685) * (1 - v * 0.014),
+          601 + (x - 601) * (1 - v * 0.12),
+          span(v, h + 1, 5),
+          z + advance,
         );
+      },
+      6,
+      160,
+    );
+    patch(
+      black,
+      (u, t) => {
+        const z = span(t, 227, heel);
+        return world(601 + (wall(z, 1)[0] - 601) * u * 0.88, 5, z);
       },
       5,
       150,
     );
-    // Brighter rear diffuser, with spill falling off across the desk.
-    for (let i = 0; i < 24; i++) {
-      const phase = (side * (i + 0.5)) / 48;
-      const glow = led("Underglow", phase);
-      glow.transparent = true;
-      glow.opacity = 0.28;
-      glow.blending = T.AdditiveBlending;
-      glow.depthWrite = false;
-      patch(
-        glow,
-        (v, q) => {
-          const [x, , z] = wall(zAt((i + q) / 24), 1);
-          const p =
-            1 +
-            v *
-              (0.17 + 0.075 * T.MathUtils.smoothstep(z, 850, 1200)) *
-              T.MathUtils.smoothstep(z, 143, 360);
-          return world(601 + (x - 601) * p, 5, 775 + (z - 775) * p);
-        },
-        4,
-        12,
-      );
-      patch(
-        led("Underglow", phase),
-        (v, q) => {
-          const [x, , z] = wall(zAt((i + q) / 24), 1);
-          return world(
-            x + side * (0.7 + 1.5 * v) * Math.min(1, (1332 - z) / 10),
-            35 - 16 * v,
-            z,
-          );
-        },
-        2,
-        12,
-        "Lighting",
-      );
-    }
   }
+
+  // Rounded rear base with a recessed, sloped light window.
+  function rear(a: number, v: number, offset = 0): Vec {
+    const x = (250 - 30 * v + offset) * Math.sin(a);
+    const z = heel + (144 - 74 * v + offset) * Math.cos(a);
+    return world(601 + x, span(v, 87, 5), z);
+  }
+  patch(rim, (u, v) => rear(pi * (u - 0.5), v), 100, 6);
+  patch(
+    black,
+    (u, t) => {
+      const a = pi * (u - 0.5);
+      return world(601 + 220 * t * Math.sin(a), 5, heel + 70 * t * Math.cos(a));
+    },
+    80,
+    4,
+  );
+  for (let i = 0; i < 30; i++) {
+    const phase = (i + 0.5) / 30;
+    const glow = led("Underglow", phase);
+    glow.transparent = true;
+    glow.opacity = 0.4;
+    glow.blending = T.AdditiveBlending;
+    glow.depthWrite = false;
+    patch(
+      glow,
+      (v, q) => {
+        const a = ((i + q) / 30 - 0.5) * pi;
+        const spread = 1 + v * 0.57 * Math.cos(a);
+        return world(
+          601 + 250 * Math.sin(a) * spread,
+          3,
+          heel + Math.cos(a) * (113 + v * 132),
+        );
+      },
+      6,
+      5,
+    );
+    patch(
+      led("Underglow", phase),
+      (v, q) => {
+        const angle = ((i + q) / 30 - 0.5) * (2.68 - 0.12 * (2 * v - 1) ** 8);
+        return rear(angle, 0.113 + 0.742 * v, 2.2);
+      },
+      12,
+      4,
+      "Lighting",
+    );
+  }
+
   // Separate black wheel and illuminated side rings sit in a recessed channel.
-  const wheelY = (crown(601, 336) - 14) / 200,
+  const wheelY = (crown(601, 336) - 35) / 200,
     wheelZ = (346 - 685) / 200;
   const well = box(
-    [0, wheelY + 0.051, wheelZ],
+    [0, wheelY + 0.145, wheelZ],
     [0.523, 0.116, 1.34],
     black,
     0.055,
@@ -304,25 +480,81 @@ export function mouse() {
     );
     tread.rotation.x = a;
   }
-  // Three independent side switches sit just proud of the grip.
-  for (const [x, z, len] of [
-    [278, 529, 138],
-    [283, 679, 139],
-    [302, 827, 144],
-  ]) {
-    const h = crown(601 - section(z, 2), z) - 42;
-    const key = box(world(x, h, z), [0.151, 0.172, len / 200], shoulder, 0.041);
-    key.rotation.order = "YXZ";
-    key.rotation.x = -0.27;
-    key.rotation.y = z > 580 ? 0.133 : 0.018;
-    const base = box(
-      world(x + 9, h - 6, z),
-      [0.15, 0.187, len / 200 + 0.046],
-      black,
-      0.033,
-    );
-    base.rotation.copy(key.rotation);
+  // Outlines in the thumb-side elevation. Project each switch onto the
+  // sloped grip so its bevel and socket follow the curve of the sidewall.
+  const switches = [
+    [
+      [468, 281],
+      [579, 307],
+      [615, 247],
+      [496, 235],
+    ],
+    [
+      [609, 315],
+      [739, 326],
+      [776, 267],
+      [646, 255],
+    ],
+    [
+      [766, 327],
+      [912, 319],
+      [894, 273],
+      [800, 268],
+    ],
+    [
+      [425, 187],
+      [515, 192],
+      [555, 133],
+      [463, 127],
+    ],
+  ];
+  for (const points of switches) {
+    for (const socket of [true, false]) {
+      const shape = new T.Shape();
+      const cz = points.reduce((n, p) => n + p[0], 0) / 4;
+      const cy = points.reduce((n, p) => n + p[1], 0) / 4;
+      const corners = points.map(
+        ([z, h]) =>
+          new T.Vector2(
+            (z - cz) * (socket ? 1.07 : 0.92),
+            (h - cy) * (socket ? 1.18 : 0.87),
+          ),
+      );
+      const mid = corners[3].clone().lerp(corners[0], 0.5);
+      shape.moveTo(mid.x, mid.y);
+      corners.forEach((corner, i) => {
+        const a = corner.clone().lerp(corners[(i + 3) % 4], 0.14);
+        const b = corner.clone().lerp(corners[(i + 1) % 4], 0.14);
+        shape.lineTo(a.x, a.y);
+        shape.quadraticCurveTo(corner.x, corner.y, b.x, b.y);
+      });
+      shape.closePath();
+      const g = new T.ExtrudeGeometry(shape, {
+        depth: socket ? 17 : 30,
+        bevelThickness: 5,
+        bevelSize: 4,
+        bevelSegments: 3,
+        curveSegments: 5,
+      });
+      const pos = g.attributes.position;
+      for (let i = 0; i < pos.count; i++) {
+        const z = pos.getX(i) + cz,
+          h = pos.getY(i) + cy;
+        const v = (section(z, 5) - h) / (section(z, 5) - 32);
+        const x =
+          601 -
+          section(z, 2) -
+          14 * Math.sin(v * pi * 0.82) -
+          22 * v -
+          pos.getZ(i) +
+          6;
+        pos.setXYZ(i, ...world(x, h, z));
+      }
+      g.computeVertexNormals();
+      add(g, socket ? black : shoulder);
+    }
   }
+
   // The emblem follows the back's compound curvature.
   const logo = led("Logo");
   logo.map = badgeTexture();
@@ -333,7 +565,7 @@ export function mouse() {
     (u, v) => {
       const x = 486 + 218 * u,
         z = 1216 - 218 * v;
-      return world(x, crown(x, z) + 15, z);
+      return world(x, palmHeight(x, z) + 1.5, z);
     },
     36,
     42,
