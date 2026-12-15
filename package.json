@@ -1,0 +1,28 @@
+{
+  "name": "razer-web-hub",
+  "private": true,
+  "version": "0.1.0",
+  "type": "module",
+  "scripts": {
+    "dev": "vite",
+    "build": "tsc --noEmit && vite build",
+    "test": "vitest run tests/unit",
+    "e2e": "playwright test",
+    "verify": "npm test && npm run build && npm run e2e"
+  },
+  "dependencies": {
+    "three": "^0.180.0",
+    "lucide": "^0.544.0"
+  },
+  "devDependencies": {
+    "@types/three": "^0.180.0",
+    "@types/w3c-web-hid": "^1.0.6",
+    "@types/node": "^22.18.0",
+    "typescript": "~5.9.3",
+    "vite": "^7.2.0",
+    "vite-plugin-singlefile": "^2.3.0",
+    "vitest": "^4.0.0",
+    "@playwright/test": "^1.56.0",
+    "prettier": "^3.6.0"
+  }
+}
