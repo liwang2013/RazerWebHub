@@ -1,0 +1,31 @@
+<svg class="mouse-svg" viewBox="0 0 220 340" xmlns="http://www.w3.org/2000/svg" aria-label="Razer Basilisk V4 Pro diagram">
+  <defs>
+    <filter id="chromaGlow" x="-30%" y="-30%" width="160%" height="160%">
+      <feGaussianBlur stdDeviation="5" result="blur" />
+      <feMerge>
+        <feMergeNode in="blur" />
+        <feMergeNode in="SourceGraphic" />
+      </feMerge>
+    </filter>
+  </defs>
+  <!-- Underglow strip -->
+  <path id="svgUnderglow" d="M58,258 C55,295 80,318 112,318 C144,318 168,295 166,258" fill="none" stroke="currentColor" stroke-width="5" stroke-linecap="round" filter="url(#chromaGlow)" opacity="0.85" />
+  <!-- Body silhouette -->
+  <path d="M74,38 C95,28 128,28 148,40 C166,52 174,82 174,132 L176,228 C176,282 148,312 112,312 C76,312 46,282 48,225 L52,158 C42,150 38,136 44,120 L54,84 C58,58 64,44 74,38 Z" fill="#18181e" stroke="#30303b" stroke-width="2.5" />
+  <!-- Thumb rest wing -->
+  <path d="M48,175 C32,190 29,225 46,245 L56,238 L56,178 Z" fill="#141419" stroke="#2c2c36" stroke-width="2" />
+  <!-- Button split & clutch -->
+  <path d="M110,33 L110,136" stroke="#2a2a34" stroke-width="2" />
+  <path d="M54,132 C80,142 142,142 172,130" fill="none" stroke="#262630" stroke-width="2" />
+  <!-- Scroll Wheel -->
+  <rect id="svgWheel" x="102" y="64" width="16" height="36" rx="6" fill="#23232c" stroke="currentColor" stroke-width="2.5" filter="url(#chromaGlow)" />
+  <!-- DPI clutch / buttons -->
+  <rect x="105" y="108" width="10" height="14" rx="3" fill="#2b2b36" />
+  <!-- Razer Logo -->
+  <g id="svgLogo" transform="translate(111, 224)" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" filter="url(#chromaGlow)">
+    <circle cx="0" cy="0" r="15" stroke-opacity="0.35" />
+    <path d="M-5,-8 C-9,-2 -6,5 0,8" />
+    <path d="M6,-8 C9,-2 6,5 0,8" />
+    <path d="M0,-9 L0,8" />
+  </g>
+</svg>

@@ -160,3 +160,10 @@ it.each([
 ])("rejects malformed profile %o", (bad) => {
   expect(() => validate({ ...defaults, ...bad })).toThrow();
 });
+it("keeps a temporary DPI override out of the stored table", async () => {
+  const { link } = setup();
+  await link.send(4, 5, [1, 3, 32, 3, 32, 0, 0]);
+  const snap = await read(link);
+  expect(snap.ids).toEqual([]);
+  expect(snap.settings.stages).toEqual([{ x: 800, y: 800 }]);
+});

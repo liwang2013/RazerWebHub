@@ -55,6 +55,8 @@ export async function read(link: Link): Promise<Snapshot> {
   }
   await optional(4, 0x86, [1], 38, (a) => {
     const t = decodeTable(a);
+    // A temporary sensitivity override must not silently rewrite the stage table.
+    if (t.stages[t.active].x !== x || t.stages[t.active].y !== y) return;
     snap.ids = t.ids;
     s.stages = t.stages;
     s.active = t.active;
