@@ -1,13 +1,19 @@
-# Verification report for v0.1.4
+# Verification report for v0.1.5
 
 Local environment used Node 24, Vitest and headless Google Chrome on macOS. Playwright opened the production HTML via a file URL with networking disabled. No physical mouse was used.
 
 | Suite | Result | What it checks |
 | --- | --- | --- |
-| Vitest | 23 / 23 | Packet format, queue behavior, capability handling, simulated faults, settings and invalid profiles |
-| Playwright | 15 / 15 | Standalone preview, full rotation, side keys, numbered controls, tab layout, connection status, top outline, side seam and rear lighting, shell selection and persistence, edit and discard, JSON round trip, 375 px layout, fallback, invalid and valid simulated interfaces |
+| Vitest | 25 / 25 | Key and palm curvature, packet format, queue behavior, capability handling, simulated faults, settings and invalid profiles |
+| Playwright | 16 / 16 | Enlarged grip texture and edge, standalone preview, full rotation, side keys, numbered controls, tab layout, connection status, top outline, side seam and rear lighting, shell selection and persistence, edit and discard, JSON round trip, 375 px layout, fallback, invalid and valid simulated interfaces |
 | TypeScript and Vite | Pass | Strict types and one HTML output |
 | USB cable and receiver | Pending | Physical behavior, firmware variations and persistence |
+
+## Shell and thumb rest in 0.1.5
+
+The [expanded Top test](../tests/e2e/browser.spec.ts) compares the white thumb rest with ten radii estimated from the photo outlines. Local Chrome at 1440 × 1200 and 2× scale measured a maximum difference of 2 drawing units. The previous build had a broken inner edge and stretched the tread across the shelf. Three patches had horizontal-to-vertical pixel variation ratios of 0.48, 0.39 and 0.33. Mapping the tread around the curve brought them to 1.16, 1.14 and 1.08. The rim scan found no stray bright edges.
+
+Comparing the [right-front view](screenshots/right-front.png) with the [Best Buy 3D view](https://www.bestbuy.com/product/razer-basilisk-v4-pro-ergonomic-optical-gaming-mouse-with-8000-hz-polling-and-chroma-rgb-wireless-white/J39HWFT2R9) exposed ripples in both primary buttons and a highlight across the heel. The [surface tests](../tests/unit/shell.spec.ts) failed on the previous curves. They now check both key faces and seven longitudinal paths on the palm. The floor glow fades across the LED sectors and renders over the shadow. Local checks also covered the numbered list icon at 320, 375 and 1440 pixels, the 8-pixel rear seam in Side view and a full turn in Top view for each finish. The geometry is an estimate based on visual references.
 
 ## Viewer and connection status in 0.1.4
 

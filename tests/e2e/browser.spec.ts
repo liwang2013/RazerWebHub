@@ -30,6 +30,68 @@ test("standalone viewer and lighting preview", async ({ page }) => {
 
 test.describe("high resolution shell previews", () => {
   test.use({ deviceScaleFactor: 2 });
+  test("expanded Top keeps an even thumb grip pattern and a continuous rim", async ({
+    page,
+  }) => {
+    await page.setViewportSize({ width: 1440, height: 1200 });
+    await page.emulateMedia({ reducedMotion: "reduce" });
+    for (const name of ["Expand preview", "White shell", "Top"])
+      await page.getByRole("button", { name, exact: true }).click();
+    const sample = () =>
+      page.locator("canvas").evaluate((canvas: HTMLCanvasElement) => {
+        const { width: w, height: h } = canvas;
+        const scale = Math.min(w / 1528, h / 1472);
+        const copy = document.createElement("canvas");
+        copy.width = w;
+        copy.height = h;
+        const ctx = copy.getContext("2d")!;
+        ctx.drawImage(canvas, 0, 0);
+        const data = ctx.getImageData(0, 0, w, h).data;
+        const x = (r: number) => Math.floor(w / 2 - r * scale);
+        const y = (z: number) => Math.floor(h / 2 + (z - 685) * scale);
+        const red = (i: number, j: number) => data[4 * (j * w + i)];
+        // A stretched diamond has much less detail across the shelf than
+        // along it. Compare neighboring pixels in both directions.
+        const texture = [700, 810, 905].map((z) => {
+          let across = 0,
+            along = 0;
+          for (let j = y(z); j < y(z + 30); j++)
+            for (let i = x(416); i < x(334); i++) {
+              across += Math.abs(red(i, j) - red(i + 1, j));
+              along += Math.abs(red(i, j) - red(i, j + 1));
+            }
+          return Number((across / along).toFixed(2));
+        });
+        const edge = [
+          550, 570, 610, 640, 961, 1000, 1100, 1130, 1146, 1150,
+        ].map((z) => {
+          let i = x(470);
+          while (i < w / 2 && red(i, y(z)) < 110) i++;
+          return Math.round((w / 2 - i) / scale);
+        });
+        // There should be just one transition to the black seam at the heel.
+        let split = 0;
+        for (let j = y(1100); j < y(1146); j++) {
+          for (let i = x(300); i < x(244); i++)
+            if (red(i, j) < 95 && red(i + 1, j) >= 95) split++;
+        }
+        return { texture, edge, split };
+      });
+    // The initial oblique frame can still be present after the resize.
+    await expect
+      .poll(async () => Math.abs((await sample()).edge[3] - 425))
+      .toBeLessThan(5);
+    const { texture, edge, split } = await sample();
+    console.log("Thumb rest", { texture, edge, split });
+    expect(Math.min(...texture)).toBeGreaterThan(0.65);
+    expect(Math.max(...texture)).toBeLessThan(1.8);
+    const reference = [348, 369, 411, 425, 439, 418, 355, 334, 323, 319];
+    expect(
+      Math.max(...edge.map((r, i) => Math.abs(r - reference[i]))),
+    ).toBeLessThan(5);
+    expect(split).toBeLessThan(3);
+  });
+
   test("shell finishes persist locally without staging a device change", async ({
     page,
   }) => {

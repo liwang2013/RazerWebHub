@@ -19,7 +19,7 @@ import {
   Maximize,
   Minimize,
   Rotate3d,
-  Hash,
+  ListOrdered,
   Crosshair,
   Radio,
   Sun,
@@ -330,7 +330,7 @@ function views() {
   $("viewer").dataset.finish = whiteShell ? "white" : "black";
   const chooser = `<div class="finishes" role="group" aria-label="Preview finish">
   ${["Black", "White"].map((v, i) => `<button data-act="finish-${v}" aria-label="${v} shell" aria-pressed="${whiteShell === Boolean(i)}" title="${v} shell · preview only"></button>`).join("")}</div>`;
-  const numbers = `<button class="numbers" data-act="numbers" aria-pressed="${numbered}" title="Toggle button numbers">${icon(Hash)} Buttons</button>`;
+  const numbers = `<button class="numbers" data-act="numbers" aria-pressed="${numbered}" title="Toggle button numbers">${icon(ListOrdered)} Buttons</button>`;
   if (!display) {
     $("views").innerHTML = numbers;
     $("viewBar").innerHTML = `<span>Static preview</span>${chooser}`;

@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.1.5
+
+- Matched the left thumb rest more closely to the top outline and wrapped the tread around its curve.
+- Smoothed the primary buttons and rear shell, softened reflections and blended the underglow into the ground shadow.
+- Replaced the hash on the Buttons control with a numbered list icon.
+
 ## 0.1.4
 
 - Reshaped the thumb grip and side buttons and added a solid bridge in front of the wheel.

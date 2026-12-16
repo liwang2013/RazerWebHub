@@ -43,8 +43,8 @@ export function mouse() {
       map: grain ? rubber : null,
       side: T.DoubleSide,
     });
-  const shell = material(0x27292d, 0.17, 0.58, true),
-    keys = material(0x2a2c30, 0.18, 0.53, true),
+  const shell = material(0x27292d, 0.1, 0.71, true),
+    keys = material(0x2a2c30, 0.09, 0.69, true),
     black = material(0x0b0d10),
     rim = material(0x25292d, 0.52, 0.37),
     grip = material(0x1b1e21, 0.1, 0.76, true),
@@ -92,11 +92,11 @@ export function mouse() {
     o.position.set(...pos);
     return o;
   }
-  const spine = material(0x15171d, 0.32, 0.35);
-  const controls = material(0x3b3c42, 0.46, 0.41);
+  const spine = material(0x15171d, 0.22, 0.56);
+  const controls = material(0x3b3c42, 0.25, 0.56);
   const treadRubber = material(0x242528, 0.2, 0.56);
   const arrows = material(0x09090b, 0, 0.91);
-  const shoulder = material(0x212327, 0.18, 0.54);
+  const shoulder = material(0x212327, 0.04, 0.85);
   const diamond = gripTexture(false),
     pearl = gripTexture(true);
   grip.map = diamond;
@@ -273,6 +273,8 @@ export function mouse() {
       T.MathUtils.smoothstep(h, 32, 120);
     return width + bow * Math.sin(pi * v) + ledge + crease;
   }
+  // Bring both front panels in to the same footprint as the bottom rim.
+  const toe = (v: number) => 1 - 0.12 * T.MathUtils.smoothstep(v, 0.68, 1);
   // Recess the center for the connector and sweep each side of the nose
   // back to the first foot. Both cheeks tuck under the leading key edges.
   for (const side of [-1, 1]) {
@@ -283,7 +285,11 @@ export function mouse() {
       const start = span(u, tip, 143);
       const x = 601 + side * r;
       const height = crown(x, start) - 9;
-      return world(x, span(v, height, 5), span(v, start, 227));
+      return world(
+        601 + side * span(u, 83, outer * toe(v)),
+        span(v, height, 5),
+        span(v, start, 227),
+      );
     }
     patch(black, cheek, 42, 4);
     patch(
@@ -332,7 +338,7 @@ export function mouse() {
   function fascia(u: number, v: number): Vec {
     const x = 601 + (2 * u - 1) * section(nose, u < 0.5 ? 2 : 3);
     const h = crown(x, nose);
-    return world(x, span(v, h, 5), nose + 84 * v);
+    return world(601 + (x - 601) * toe(v), span(v, h, 5), nose + 84 * v);
   }
   patch(black, fascia, 64, 5);
   for (const [height, width, thickness, offset, material] of [
@@ -353,9 +359,13 @@ export function mouse() {
     const gripHeight = (z: number) =>
       side < 0
         ? thumbHeight(z)
-        : section(z, 5) - 24 * (1 - T.MathUtils.smoothstep(z, 345, 740));
+        : T.MathUtils.lerp(
+            crown(601 + section(z, 3), z) - 1,
+            section(z, 5),
+            T.MathUtils.smoothstep(z, 510, 795),
+          );
     const gripStart = side < 0 ? 150 : 130;
-    const gripEnd = side < 0 ? 1149 : 1127;
+    const gripEnd = side < 0 ? 1154 : 1127;
     // The narrow rail is a loft between the rubber and palm edges.
     // A constant-width strip in plan would expand at the back in side view.
     patch(
@@ -420,17 +430,41 @@ export function mouse() {
     // Both ends of the side panel follow the compound slope of the shell.
     function panel(v: number, t: number): Vec {
       const start = gripStart + (side < 0 ? 121 * v ** 1.35 : 92 * v ** 1.65);
-      const z = span(t, start, gripEnd - 9 * (2 * v - 1) ** 6);
+      const z = span(
+        t,
+        start,
+        gripEnd -
+          (side < 0 ? 6 * (1 - v) ** 2 + 3 * v ** 30 : 9 * (2 * v - 1) ** 6),
+      );
       const [x, y] = wall(z, v);
       const lip = 1 - Math.exp(-Math.min(t, 1 - t) * 78);
       return world(x + side * (3 + lip * (5 + 4 * Math.sin(pi * v))), y, z);
     }
-    const skin = patch(grip, panel, side < 0 ? 88 : 48, 156).geometry;
+    const crossSteps = side < 0 ? 88 : 48;
+    const skin = patch(grip, panel, crossSteps, 156).geometry;
     const positions = skin.getAttribute("position");
+    const uv = skin.getAttribute("uv");
     const tint = [];
     for (let i = 0; i < positions.count; i++) {
       const z = 685 + 200 * positions.getZ(i);
       const h = 200 * positions.getY(i);
+      if (side < 0) {
+        // Wrap the diamond tread around the bend in drawing units.
+        // A uniform grid in v stretches dramatically on the flat shelf.
+        const r = -200 * positions.getX(i);
+        const lateral = r - 251;
+        const rise = h - 32;
+        const wrap =
+          lateral -
+          rise +
+          0.62 * (lateral + rise - Math.hypot(lateral, rise, 45));
+        const pitch = 7.4;
+        uv.setXY(
+          i,
+          wrap / (diamond.repeat.x * 8 * pitch),
+          z / (diamond.repeat.y * 8 * pitch),
+        );
+      }
       const value = side < 0 ? thumbShade(z, h) : 1;
       tint.push(value, value, value);
     }
@@ -440,7 +474,11 @@ export function mouse() {
         shoulder,
         (u, t) => {
           const [x, y, z] = panel(e, t);
-          return [x - side * u * 0.051, y - u * (e === 0 ? 0.024 : 0.027), z];
+          if (e === 0) {
+            const radius = section(z * 200 + 685, col) / 200;
+            return [span(u, x, side * radius), y + u * 0.01, z];
+          }
+          return [x - side * u * 0.051, y - u * 0.027, z];
         },
         3,
         156,
@@ -449,40 +487,40 @@ export function mouse() {
         shoulder,
         (v, t) => {
           const [x, y, z] = panel(v, e);
+          if (side < 0 && e === 1) {
+            return [x + t * 0.015, y - t * 0.016, z + 0.008 * t * v];
+          }
           return [
             x - side * t * 0.075,
             y - t * 0.018,
             z + (e - 0.5) * t * 0.024,
           ];
         },
-        32,
+        crossSteps,
         3,
       );
     }
-    patch(
-      rim,
-      (v, t) => {
-        const z = span(t, nose, heel);
-        const [x, h] = wall(z, 1);
-        const advance =
-          (70 + 14 * v) * (1 - T.MathUtils.smoothstep(z, nose, 316));
-        return world(
-          601 + (x - 601) * (1 - v * 0.12),
-          span(v, h + 1, 5),
-          z + advance,
-        );
-      },
-      6,
-      160,
-    );
+    // The bottom and rim share the same swept edge, including the nose.
+    function baseEdge(v: number, t: number): Vec {
+      const z = span(t, nose, heel);
+      const [x, h] = wall(z, 1);
+      const advance =
+        (70 + 14 * v) * (1 - T.MathUtils.smoothstep(z, nose, 316));
+      return world(
+        601 + (x - 601) * (1 - v * 0.12),
+        span(v, h + (side < 0 ? -1 : 1), 5),
+        z + advance,
+      );
+    }
+    patch(rim, baseEdge, 6, 160);
     patch(
       black,
       (u, t) => {
-        const z = span(t, 227, heel);
-        return world(601 + (wall(z, 1)[0] - 601) * u * 0.88, 5, z);
+        const [x, y, z] = baseEdge(1, t);
+        return [x * u, y, z];
       },
       5,
-      150,
+      160,
     );
   }
 
@@ -510,22 +548,41 @@ export function mouse() {
     const phase = (i + 0.5) / 30;
     const glow = led("Underglow", phase);
     glow.transparent = true;
-    glow.opacity = 0.4;
+    glow.opacity = 0.3;
+    glow.vertexColors = true;
     glow.blending = T.AdditiveBlending;
     glow.depthWrite = false;
-    patch(
+    const pool = patch(
       glow,
       (v, q) => {
         const a = ((i + q) / 30 - 0.5) * pi;
-        const spread = 1 + v * 0.57 * Math.cos(a);
+        const spread = 0.82 + v * 0.6 * Math.cos(a);
         return world(
           601 + 250 * Math.sin(a) * spread,
           3,
-          heel + Math.cos(a) * (113 + v * 132),
+          heel + Math.cos(a) * (49 + v * 202),
         );
       },
-      6,
+      16,
       5,
+    );
+    // Draw the pooled light over the floor shadow in every orientation.
+    // Match alpha at the edges of neighboring LED sectors.
+    pool.renderOrder = 1;
+    const uv = pool.geometry.getAttribute("uv");
+    const colors = [];
+    for (let j = 0; j < uv.count; j++) {
+      const v = uv.getX(j);
+      const sector = (i + uv.getY(j)) / 30;
+      const fade =
+        T.MathUtils.smoothstep(v, 0, 0.12) *
+        (1 - T.MathUtils.smoothstep(v, 0.12, 1));
+      const end = T.MathUtils.smoothstep(Math.min(sector, 1 - sector), 0, 0.23);
+      colors.push(1, 1, 1, end * fade * fade);
+    }
+    pool.geometry.setAttribute(
+      "color",
+      new T.Float32BufferAttribute(colors, 4),
     );
     patch(
       led("Underglow", phase),
@@ -540,7 +597,7 @@ export function mouse() {
   }
 
   // Separate black wheel and illuminated side rings sit in a recessed channel.
-  const wheelY = (crown(601, 336) - 35) / 200,
+  const wheelY = (crown(601, 336) - 45) / 200,
     wheelZ = (346 - 685) / 200;
   const well = box(
     [0, wheelY + 0.063, wheelZ],
@@ -688,23 +745,6 @@ export function mouse() {
   );
 
   finish(false);
-  for (const { mat } of lights)
-    if (mat.blending === T.AdditiveBlending) {
-      mat.onBeforeCompile = (shader) => {
-        shader.vertexShader =
-          "varying float fade;\n" +
-          shader.vertexShader.replace(
-            "#include <begin_vertex>",
-            "#include <begin_vertex>\nfade=1.0-uv.x;",
-          );
-        shader.fragmentShader =
-          "varying float fade;\n" +
-          shader.fragmentShader.replace(
-            "#include <opaque_fragment>",
-            "diffuseColor.a *= fade*fade;\n#include <opaque_fragment>",
-          );
-      };
-    }
   function illuminate(s: Settings, time: number, tap: number) {
     for (const { mat, zone, phase } of lights) {
       const on = s.zone === "All" || zone === s.zone;

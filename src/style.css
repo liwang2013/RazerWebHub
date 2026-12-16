@@ -409,7 +409,8 @@ dialog {
   background: #162b1c;
 }
 #views .numbers svg {
-  width: 15px;
+  width: 17px;
+  height: 17px;
 }
 .button-number {
   position: absolute;
