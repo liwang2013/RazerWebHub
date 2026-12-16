@@ -87,6 +87,8 @@ test("thumb keys have solid faces, a full shoulder and a curved grip transition"
 test("Top rotation keeps the bridge opaque and the material colors stable", async ({
   page,
 }) => {
+  // Software WebGL on CI can take over 30 seconds for both 25-frame sweeps.
+  test.setTimeout(90000);
   const canvas = page.locator("canvas");
   const rect = (await canvas.boundingBox())!;
   for (const finish of ["White", "Black"]) {

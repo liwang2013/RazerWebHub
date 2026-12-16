@@ -554,7 +554,8 @@ export function mouse() {
     80,
     4,
   );
-  group.add(underside());
+  const base = underside();
+  group.add(base);
   const floorGlow = new T.Group();
   group.add(floorGlow);
   for (let i = 0; i < 30; i++) {
@@ -807,5 +808,5 @@ export function mouse() {
     ...centerKeys.map(([, z]) => world(601, crown(601, z) + 23, z)),
   ];
   const side = [sideCenters[3], sideCenters[0], sideCenters[1], sideCenters[2]];
-  return { group, floorGlow, illuminate, finish, top, side };
+  return { group, base, floorGlow, illuminate, finish, top, side };
 }

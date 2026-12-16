@@ -15,6 +15,8 @@ The [black](https://www.bestbuy.com/product/razer-basilisk-v4-pro-ergonomic-opti
 
 Four browser checks failed on 0.1.6 and passed after the changes. The [preview tests](../tests/e2e/preview.spec.ts) check the gap between the key faces on the WebGL canvas, separate markers 8 and 9, and all four side markers from 10 to 13. They sample the four feet, sensor ring and lens in [Bottom](screenshots/bottom.png), check that no numbers show through the base and check the toolbar at 320 and 768 pixels. The [fallback test](../tests/e2e/workflows.spec.ts) checks both keys and switches from Top to Bottom and back without WebGL. The underside is a visual approximation. The power and wireless switches are for illustration only.
 
+The first Linux CI run hit the 30-second limit during the second rotation sweep. The viewer now skips the hidden base details at high camera angles. The rotation test allows 90 seconds for software rendering and still samples 25 positions per finish with the same color and opacity limits.
+
 ## Thumb button guide in 0.1.6
 
 Version 0.1.5 rendered four thumb switches but labeled only three. The [preview test](../tests/e2e/preview.spec.ts) reproduced the missing marker. It now checks for 12 labels in 3D, 8 in Top and 4 in Side, with 12 to the right of 11 in the [side view](screenshots/buttons-side.png).

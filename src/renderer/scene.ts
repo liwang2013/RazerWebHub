@@ -13,7 +13,7 @@ export function scene(host: HTMLElement, navigate: (page: string) => void) {
   host.append(el);
   const world = new T.Scene(),
     camera = new T.OrthographicCamera(-4, 4, 4, -4, 0.01, 90);
-  const { group, floorGlow, illuminate, finish, top, side } = mouse();
+  const { group, base, floorGlow, illuminate, finish, top, side } = mouse();
   world.add(group);
   world.add(new T.HemisphereLight(0xf8faff, 0xa7acb2, 1.42));
   function light(
@@ -190,6 +190,8 @@ export function scene(host: HTMLElement, navigate: (page: string) => void) {
       .add(center);
     camera.lookAt(center);
     // The desk and its reflected light should never sit in front of the base.
+    // Keep the feet visible at grazing angles. From above the chassis hides them.
+    base.visible = phi < 0.35;
     shadow.visible = floorGlow.visible = phi >= 0;
     baseLight.intensity = 2.15 * T.MathUtils.smoothstep(-phi, 0, 1);
     illuminate(settings, ms / 1000, tapped);
