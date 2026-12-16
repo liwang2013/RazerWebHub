@@ -101,7 +101,7 @@ export function mouse() {
     pearl = gripTexture(true);
   grip.map = diamond;
   grip.bumpMap = diamond;
-  grip.bumpScale = 0.14;
+  grip.vertexColors = true;
   const switchFace = material(0x28292d, 0.1, 0.46);
   const switchSocket = material(0x0b0c0f, 0.24, 0.52);
   const variants: { part: T.Mesh; white: boolean }[] = [];
@@ -114,8 +114,8 @@ export function mouse() {
     shell.color.set(white ? 0xdfe0dd : 0x27292d);
     keys.color.set(white ? 0xe3e4e0 : 0x2a2c30);
     grip.map = white ? pearl : diamond;
-    grip.bumpScale = white ? 0.055 : 0.105;
-    grip.color.set(white ? 0xe3e3e2 : 0x40434a);
+    grip.bumpScale = white ? 0.045 : 0.105;
+    grip.color.set(white ? 0xf2f2f0 : 0x44474d);
     shoulder.color.set(white ? 0xc7c9cb : 0x25272d);
     for (const item of variants) item.part.visible = item.white === white;
   }
@@ -232,15 +232,46 @@ export function mouse() {
     2,
   );
   const nose = 143;
-  // The thumb switches and rubber share the same curved support surface.
+  // Signed distance to the swept fold in the thumb pad. Its lower end
+  // meets the foot at z=575 and it fades into the rubber ahead of key 9.
+  function thumbFold(z: number, h: number) {
+    const forward = Math.max(0, 575 - z);
+    return 284 - Math.hypot(forward * (284 / 250), 316 - h);
+  }
+  // Local occlusion at the fold follows the rubber when the mouse turns.
+  function thumbShade(z: number, h: number) {
+    const fold = thumbFold(z, h);
+    const front =
+      (1 - T.MathUtils.smoothstep(fold, -3, 3)) *
+      Math.exp(-Math.abs(fold) / 70) *
+      (1 - T.MathUtils.smoothstep(h, 72, 198));
+    // The underslope receives less light where the ledge folds out.
+    const shelf =
+      T.MathUtils.smoothstep(z, 525, 580) *
+      (1 - T.MathUtils.smoothstep(h, 48, 97));
+    return 1 - 0.31 * front - 0.115 * shelf;
+  }
+  // Use the same surface for the sockets and the textured skin.
   function thumbRadius(z: number, v: number) {
     const width = section(z, 2);
-
     const reach = Math.max(0, section(z, 4) - width - 8);
-    // Separate the rounded upper flank from the ledge at the base.
-    // A change in ledge width should not dent the wall under the keys.
+    const h = span(v, thumbHeight(z), 32);
+    const fold = thumbFold(z, h);
     const bow = 9 * (1 - Math.exp(-reach / 12));
-    return width + bow * Math.sin(pi * v) + reach * v ** 4.6;
+    // Ease the flare in over the entire flank. Only the last part of the
+    // roll follows the abrupt change of width in the plan silhouette.
+    const roll = span(
+      T.MathUtils.smoothstep(z, 765, 955),
+      Math.min(reach, 9 + 158 * T.MathUtils.smoothstep(z, 458, 844)),
+      reach,
+    );
+    const ledge = roll * v ** 5 + (reach - roll) * v ** 23;
+    const crease =
+      4.5 *
+      Math.exp(-Math.abs(fold) / 50) *
+      (1 - T.MathUtils.smoothstep(h, 90, 215)) *
+      T.MathUtils.smoothstep(h, 32, 120);
+    return width + bow * Math.sin(pi * v) + ledge + crease;
   }
   // Recess the center for the connector and sweep each side of the nose
   // back to the first foot. Both cheeks tuck under the leading key edges.
@@ -388,13 +419,22 @@ export function mouse() {
     );
     // Both ends of the side panel follow the compound slope of the shell.
     function panel(v: number, t: number): Vec {
-      const start = gripStart + (side < 0 ? 112 * v : 92 * v ** 1.65);
+      const start = gripStart + (side < 0 ? 121 * v ** 1.35 : 92 * v ** 1.65);
       const z = span(t, start, gripEnd - 9 * (2 * v - 1) ** 6);
       const [x, y] = wall(z, v);
       const lip = 1 - Math.exp(-Math.min(t, 1 - t) * 78);
       return world(x + side * (3 + lip * (5 + 4 * Math.sin(pi * v))), y, z);
     }
-    patch(grip, panel, 48, 156);
+    const skin = patch(grip, panel, side < 0 ? 88 : 48, 156).geometry;
+    const positions = skin.getAttribute("position");
+    const tint = [];
+    for (let i = 0; i < positions.count; i++) {
+      const z = 685 + 200 * positions.getZ(i);
+      const h = 200 * positions.getY(i);
+      const value = side < 0 ? thumbShade(z, h) : 1;
+      tint.push(value, value, value);
+    }
+    skin.setAttribute("color", new T.Float32BufferAttribute(tint, 3));
     for (const e of [0, 1]) {
       patch(
         shoulder,
@@ -556,10 +596,10 @@ export function mouse() {
       [824, 282],
     ],
     [
-      [393, 214],
-      [520, 218],
-      [566, 141],
-      [438, 135],
+      [393, 220],
+      [520, 224],
+      [566, 147],
+      [438, 141],
     ],
   ];
   const sideCenters: Vec[] = [];

@@ -9,7 +9,7 @@ test.beforeEach(async ({ page }) => {
   await page.getByRole("button", { name: "White shell" }).click();
 });
 
-test("thumb keys have solid faces and a full shoulder above the switches", async ({
+test("thumb keys have solid faces, a full shoulder and a curved grip transition", async ({
   page,
 }) => {
   await page.getByRole("button", { name: "Side", exact: true }).click();
@@ -40,10 +40,25 @@ test("thumb keys have solid faces and a full shoulder above the switches", async
           for (let b = -9; b <= 9; b += 3) values.push(red(z + a, y + b));
         return [Math.min(...values), Math.max(...values)];
       });
+      // Average the rubber diamonds on either side of the curved transition.
+      const rubber = (z: number, y: number) => {
+        let sum = 0;
+        for (let a = -12; a <= 12; a += 3)
+          for (let b = -9; b <= 9; b += 3) sum += red(z + a, y + b);
+        return Math.round(sum / 63);
+      };
+      const sweep = [
+        [360, 420, 122],
+        [400, 465, 92],
+        [444, 510, 64],
+      ].map(([front, back, y]) => rubber(back, y) - rubber(front, y));
+      const flare = [68, 90, 110].map((y) => rubber(582, y) - rubber(740, y));
       // The starting oblique view also covers the shoulder sample.
       // Wait for the background above the hump before judging the keys.
       return {
         faces,
+        sweep,
+        flare,
         shoulder: red(535, 374),
         above:
           pixels[
@@ -57,7 +72,11 @@ test("thumb keys have solid faces and a full shoulder above the switches", async
       return above < 230 && shoulder > 135;
     })
     .toBe(true);
-  const { faces } = await sample();
+  const { faces, sweep, flare } = await sample();
+  console.log("Grip transition and excess brightness", sweep, flare);
+  expect(Math.min(...sweep)).toBeGreaterThan(7);
+  expect(Math.max(...flare)).toBeLessThan(6);
+  expect(Math.min(...flare)).toBeGreaterThan(-15);
   console.log("White thumb key ranges", faces);
   for (const [min, max] of faces) {
     expect(min).toBeGreaterThan(155);

@@ -15,6 +15,10 @@ The [preview tests](../tests/e2e/preview.spec.ts) open the offline build and mov
 
 The side test checks the shoulder height and the interior of each white switch. The old mesh bent large triangles across a curved wall, leaving diagonal creases. Each button now has a rounded face tangent to the grip. The [side view](screenshots/side.png) retains a 5-pixel rear seam at the desktop test position.
 
+A second visual pass compared the thumb rest with the side photographs and the [Best Buy 3D view](https://www.bestbuy.com/product/razer-basilisk-v4-pro-ergonomic-optical-gaming-mouse-with-8000-hz-polling-and-chroma-rgb-wireless-white/J39HWFT2R9). The grip now rolls outward closer to the base, with a curved transition forward of the lower switch. The diamond texture continues across the fold.
+
+The white Side test averages red-channel samples in small patches of rubber. In the first 0.1.4 build, three pairs of patches across the missing fold differed by 0, −2 and 0. The final build measured 15, 21 and 26. Below and behind the lower switch, the largest positive difference versus the grip farther back fell from 10 to 2 on a 0–255 scale. These comparisons track the local rendering under the same lighting.
+
 At 1440 × 950, the old Performance tab stretched the viewer's inner height from 532 to 659 pixels. It now stays at 532 pixels across all five tabs. The test also compares viewer and canvas dimensions at viewport widths of 900 and 375 pixels. Additional checks cover the 11 numbered markers, top and side views, expansion and the static fallback.
 
 The [connection tests](../tests/e2e/workflows.spec.ts) hold the simulated chooser open to check the pending badge, then provide wired and wireless responses. They verify transport, battery, charging, unplug and rejected replies. [This header](screenshots/connected.png) shows the wireless fixture.
