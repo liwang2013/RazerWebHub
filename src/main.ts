@@ -6,6 +6,11 @@ import {
   Gauge,
   Palette,
   Battery,
+  BatteryCharging,
+  BatteryLow,
+  CircleCheck,
+  FlaskConical,
+  LoaderCircle,
   Layers,
   Github,
   Activity,
@@ -14,6 +19,7 @@ import {
   Maximize,
   Minimize,
   Rotate3d,
+  Hash,
   Crosshair,
   Radio,
   Sun,
@@ -65,9 +71,10 @@ const pages = {
 };
 let page = "Overview",
   view = "3D",
-  busy = false,
+  busy = "",
   linked = true,
   tx = 31,
+  numbered = false,
   expanded = false;
 let device: HIDDevice | undefined, lastDevice: HIDDevice | undefined;
 let virtual = new VirtualMouse(),
@@ -267,11 +274,30 @@ function actions() {
   const changed = different(draft, snap.settings);
   $("actions").innerHTML =
     `<div class="inline">${icon(Layers)}<span>Profile</span>${select("profile", "Load profile", device ? ["Device", ...profiles.keys()] : [...profiles.keys()], profile)}${btn("Profiles", "Manage profiles", Plus)}</div>
- <div class="inline"><small>${changed ? "Unsaved changes" : device ? "Connected" : "Demo only"}</small><button data-act="discard" ${changed ? "" : "disabled"}>Discard</button>
+ <div class="inline">${changed ? "<small>Unsaved changes</small>" : ""}<button data-act="discard" ${changed ? "" : "disabled"}>Discard</button>
  <button data-act="apply" class="primary" ${changed && !busy ? "" : "disabled"}>${icon(Check)} Apply changes</button></div>`;
   display?.update(draft);
   if (!display)
     $("stage").style.color = draft.effect === "Off" ? "#333" : draft.color;
+}
+function connectionBadge() {
+  const [state, symbol, label] = busy
+    ? (["pending", LoaderCircle, busy] as const)
+    : device
+      ? (["connected", CircleCheck, "Connected"] as const)
+      : lastDevice
+        ? (["disconnected", Unplug, "Disconnected · Demo"] as const)
+        : (["demo", FlaskConical, "Demo mode"] as const);
+  return `<span class="badge ${state}" role="status">${icon(symbol)}${label}</span>`;
+}
+function connectionDetails() {
+  if (!device) return "";
+  const wired = device.productId === 226;
+  const { battery, charging } = snap;
+  const low = battery !== undefined && battery <= 20 && !charging;
+  const meter = charging ? BatteryCharging : low ? BatteryLow : Battery;
+  return `<div class="connection-info"><span>${icon(wired ? Cable : Radio)}${wired ? "USB wired" : "Wireless"}</span>
+    ${battery === undefined ? "" : `<span class="charge ${low ? "low" : charging ? "charging" : ""}" title="${charging ? "Charging" : low ? "Low battery" : "Battery"}">${icon(meter)}${battery}%</span>`}</div>`;
 }
 function render() {
   document.querySelector("nav")!.innerHTML = Object.entries(pages)
@@ -282,9 +308,8 @@ function render() {
     .join("");
   $("intro").innerHTML =
     `<div><div class="eyebrow">${icon(MousePointer2)} ${page === "Overview" ? "Device overview" : page}</div>
- <h1>Basilisk V4 Pro</h1></div><div class="inline status">
- <span class="badge${device ? " connected" : ""}">${busy ? "Working…" : device ? (device.productId === 226 ? "USB wired" : "Wireless") : lastDevice ? "Disconnected · Demo" : "Demo mode"}</span>
- ${device && snap.battery !== undefined ? `<span class="inline">${icon(Battery)} ${snap.battery}%</span>` : ""}
+ <div class="device-heading"><h1>Basilisk V4 Pro</h1>${connectionBadge()}</div></div>
+ <div class="inline status">${connectionDetails()}
  <button data-act="connect" class="primary" ${busy ? "disabled" : ""}>${device ? icon(Unplug) + " Disconnect" : icon(Cable) + " Connect mouse"}</button></div>`;
   $("controls").innerHTML = (
     {
@@ -297,15 +322,17 @@ function render() {
       Profiles: profileList,
     } as Record<string, () => string>
   )[page]();
-  $("controls").inert = busy;
-  $("actions").inert = busy;
+  $("controls").inert = Boolean(busy);
+  $("actions").inert = Boolean(busy);
   actions();
 }
 function views() {
   $("viewer").dataset.finish = whiteShell ? "white" : "black";
   const chooser = `<div class="finishes" role="group" aria-label="Preview finish">
   ${["Black", "White"].map((v, i) => `<button data-act="finish-${v}" aria-label="${v} shell" aria-pressed="${whiteShell === Boolean(i)}" title="${v} shell · preview only"></button>`).join("")}</div>`;
+  const numbers = `<button class="numbers" data-act="numbers" aria-pressed="${numbered}" title="Toggle button numbers">${icon(Hash)} Buttons</button>`;
   if (!display) {
+    $("views").innerHTML = numbers;
     $("viewBar").innerHTML = `<span>Static preview</span>${chooser}`;
     return;
   }
@@ -313,7 +340,7 @@ function views() {
   $("viewBar").innerHTML =
     `<span>${icon(Box)} Device preview</span>${chooser}${btn("expand", expanded ? "Close expanded preview" : "Expand preview", expanded ? Minimize : Maximize)}`;
   $("views").innerHTML =
-    `<span>${icon(Rotate3d)} Drag to rotate</span><div class="segments">${["3D", "Top", "Side"].map((v) => `<button data-act="view-${v}" aria-pressed="${v === view}">${v}</button>`).join("")}</div>`;
+    `<span>${icon(Rotate3d)} Drag to rotate</span>${numbers}<div class="segments">${["3D", "Top", "Side"].map((v) => `<button data-act="view-${v}" aria-pressed="${v === view}">${v}</button>`).join("")}</div>`;
 }
 const dialog = document.querySelector("dialog")!;
 let priorLog: string[] = [];
@@ -377,9 +404,9 @@ async function connect(devices?: HIDDevice[]) {
     "Device settings loaded. Lighting effects are previews until applied.",
   );
 }
-async function perform(job: () => Promise<void>) {
+async function perform(operation: string, job: () => Promise<void>) {
   if (busy) return;
-  busy = true;
+  busy = operation;
   render();
   try {
     await job();
@@ -387,7 +414,7 @@ async function perform(job: () => Promise<void>) {
     if (device && link.closed) await demo();
     notice((e as Error).message || String(e));
   } finally {
-    busy = false;
+    busy = "";
     render();
   }
 }
@@ -429,6 +456,14 @@ async function click(a: string) {
     case "rate":
       draft.rate = idx;
       break;
+    case "numbers":
+      numbered = !numbered;
+      $("views")
+        .querySelector(".numbers")
+        ?.setAttribute("aria-pressed", String(numbered));
+      display?.showNumbers(numbered);
+      $("stage").classList.toggle("numbered", numbered);
+      return;
     case "view":
       view = val;
       display?.view(view);
@@ -447,7 +482,7 @@ async function click(a: string) {
       syncAxes();
       break;
     case "connect":
-      await perform(async () => {
+      await perform(device ? "Disconnecting…" : "Connecting…", async () => {
         if (device) {
           lastDevice = undefined;
           await demo();
@@ -455,7 +490,7 @@ async function click(a: string) {
       });
       return;
     case "apply":
-      await perform(async () => {
+      await perform("Applying…", async () => {
         const current = link;
         try {
           const fx = await apply(current, snap, draft);
@@ -489,7 +524,7 @@ async function click(a: string) {
       return;
     case "probe":
       dialog.close();
-      await perform(async () => {
+      await perform("Refreshing…", async () => {
         const current = link;
         const fresh = await read(current);
         if (current !== link) return;
@@ -645,7 +680,7 @@ navigator.hid?.addEventListener("connect", (e) => {
     candidates([e.device]).length &&
     !different(snap.settings, draft)
   )
-    void perform(() => connect([e.device]));
+    void perform("Reconnecting…", () => connect([e.device]));
 });
 async function start() {
   $("tools").innerHTML =

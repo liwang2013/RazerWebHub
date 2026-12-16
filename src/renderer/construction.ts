@@ -48,13 +48,39 @@ const stations = [
   [1332, 84, 0, 0, 0, 80, 0, 90, 0],
 ];
 
-export function section(z: number, col: number) {
+// Top of the thumb pad in the side reference. Its crest sits just
+// under the left button and turns down before the palm's rear lip.
+const shoulderProfile = [
+  [115, 196],
+  [175, 248],
+  [255, 299],
+  [335, 337],
+  [455, 372],
+  [535, 390],
+  [646, 404],
+  [760, 412],
+  [825, 410],
+  [900, 396],
+  [975, 350],
+  [1030, 292],
+  [1070, 228],
+  [1110, 163],
+  [1135, 112],
+  [1147, 86],
+  [1154, 74],
+  [1185, 80],
+];
+export const thumbHeight = (z: number) => interpolate(shoulderProfile, z, 1);
+export const section = (z: number, col: number) =>
+  interpolate(stations, z, col);
+
+function interpolate(samples: number[][], z: number, col: number) {
   let i = 0;
-  while (i < stations.length - 2 && z > stations[i + 1][0]) i++;
-  const a = stations[Math.max(i - 1, 0)],
-    b = stations[i],
-    c = stations[i + 1],
-    d = stations[Math.min(stations.length - 1, i + 2)];
+  while (i < samples.length - 2 && z > samples[i + 1][0]) i++;
+  const a = samples[Math.max(i - 1, 0)],
+    b = samples[i],
+    c = samples[i + 1],
+    d = samples[Math.min(samples.length - 1, i + 2)];
   const len = c[0] - b[0],
     t = T.MathUtils.clamp((z - b[0]) / len, 0, 1);
   return (
@@ -73,7 +99,10 @@ export function palmHeight(x: number, z: number) {
   // A continuous cubic fit to the side elevations avoids horizontal
   // bands from small changes of slope between adjacent measuring points.
   const t = (z - 820) / 500;
-  const peak = 430 - t * (2 + t * (204 + 108 * t));
+  const peak =
+    430 -
+    t * (2 + t * (204 + 108 * t)) +
+    24 * (1 - T.MathUtils.smoothstep(z, 820, 1120));
   // Keep the bottom lip level even where the rear arc turns inward.
   let drop = 74 + 74 * t;
   if (z >= 1185) {
@@ -98,10 +127,22 @@ export function crown(x: number, z: number) {
     (ridge - section(z, 5) - 3) * Math.abs((x - 601) / width) ** 2.2 -
     scallop -
     (u > 0 ? 26 : 12) * u * slope;
+  // The left key rolls up from the wheel slot to meet the thumb pad.
+  const rise = T.MathUtils.smoothstep(-u, 0.1, 0.86);
+  const shoulder =
+    thumbHeight(z) +
+    3 +
+    6 * (1 - u * u) +
+    12 * T.MathUtils.smoothstep(z, 435, 670);
+  const raised = T.MathUtils.lerp(
+    166 + (z - 35) * 0.59,
+    T.MathUtils.lerp(front, shoulder, rise),
+    T.MathUtils.smoothstep(z, 103, 212),
+  );
   return T.MathUtils.lerp(
-    front,
+    raised,
     palmHeight(x, z) - 14,
-    T.MathUtils.smoothstep(z, 560, 790),
+    T.MathUtils.smoothstep(z, 560 + 145 * rise, 790),
   );
 }
 const paths = new DOMParser().parseFromString(outlines, "image/svg+xml");
@@ -205,7 +246,7 @@ export function gripTexture(white: boolean) {
     }
   const map = new T.CanvasTexture(tex);
   map.wrapS = map.wrapT = T.RepeatWrapping;
-  map.repeat.set(4, 13);
+  map.repeat.set(4.4, 15);
   map.anisotropy = 4;
   return map;
 }

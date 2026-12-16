@@ -17,7 +17,15 @@ Choose a swatch in the upper right of the viewer. The white model has a split fr
 | --- | --- |
 | ![Black shell with one center rocker](docs/screenshots/black.png) | ![White shell with two center keys](docs/screenshots/white.png) |
 
-[Side view with four thumb buttons and a rear diffuser](docs/screenshots/side.png)
+### Find a button
+
+Select **# Buttons** to toggle the numbered guide. The markers follow the model as you rotate it. **Top** shows 1–8, including the wheel directions. **Side** shows 9–11 on the thumb controls. The numbers follow the reference diagram and do not change any assignments. The static fallback shows the top markers only.
+
+| Top | Side |
+| --- | --- |
+| ![Top markers 1 through 8](docs/screenshots/buttons-top.png) | ![Side markers 9 through 11](docs/screenshots/buttons-side.png) |
+
+The badge next to the model name shows the current connection state. A valid DPI response is required before it turns green. Connection type and available battery readings appear beside the disconnect button. [Example with a simulated wireless device](docs/screenshots/connected.png).
 
 ## Try it in a minute
 

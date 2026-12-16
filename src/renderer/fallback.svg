@@ -36,4 +36,14 @@
   <use href="#serpent" transform="rotate(120 599 1106)"/>
   <use href="#serpent" transform="rotate(240 599 1106)"/>
  </g>
+ <g class="static-numbers" font-family="Arial, sans-serif" font-size="43" font-weight="700" text-anchor="middle" fill="#061808" dominant-baseline="central">
+  <g transform="translate(445 212)"><circle r="36" fill="#70f577" stroke="#17351a" stroke-width="3"/><text>1</text></g>
+  <g transform="translate(750 212)"><circle r="36" fill="#70f577" stroke="#17351a" stroke-width="3"/><text>2</text></g>
+  <g transform="translate(601 346)"><circle r="36" fill="#70f577" stroke="#17351a" stroke-width="3"/><text>3</text></g>
+  <g transform="translate(601 256)"><circle r="36" fill="#70f577" stroke="#17351a" stroke-width="3"/><text>4</text></g>
+  <g transform="translate(601 436)"><circle r="36" fill="#70f577" stroke="#17351a" stroke-width="3"/><text>5</text></g>
+  <g transform="translate(491 336)"><circle r="36" fill="#70f577" stroke="#17351a" stroke-width="3"/><text>6</text></g>
+  <g transform="translate(711 336)"><circle r="36" fill="#70f577" stroke="#17351a" stroke-width="3"/><text>7</text></g>
+  <g transform="translate(601 572)"><circle r="36" fill="#70f577" stroke="#17351a" stroke-width="3"/><text>8</text></g>
+ </g>
 </svg>

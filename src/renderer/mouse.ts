@@ -7,6 +7,7 @@ import {
   palmHeight,
   world,
   section,
+  thumbHeight,
   badgeTexture,
   gripTexture,
   type Vec,
@@ -91,7 +92,7 @@ export function mouse() {
     o.position.set(...pos);
     return o;
   }
-  const spine = material(0x07080b, 0.6, 0.5);
+  const spine = material(0x15171d, 0.32, 0.35);
   const controls = material(0x3b3c42, 0.46, 0.41);
   const treadRubber = material(0x242528, 0.2, 0.56);
   const arrows = material(0x09090b, 0, 0.91);
@@ -101,45 +102,19 @@ export function mouse() {
   grip.map = diamond;
   grip.bumpMap = diamond;
   grip.bumpScale = 0.14;
-  // Two studio strip lights, reflected in camera space. Broaden them on
-  // the satin caps and keep a crisp edge on the piano-black center rail.
-  // No external environment texture is needed in the offline viewer.
-  for (const mat of [keys, shell, spine, controls]) {
-    const polished = mat === spine || mat === controls;
-    mat.customProgramCacheKey = () => (polished ? "polished" : "satin");
-    mat.onBeforeCompile = (shader) => {
-      const reflection = polished
-        ? `
-        float x = -vViewPosition.x + .09 * normal.x + .42 * max(0.,vViewPosition.y-.15);
-        float strip = smoothstep(-1.3,-.32,x) * (1.-smoothstep(-.07,.06,x));
-        strip *= 1. - smoothstep(.62,1.42,vViewPosition.y);
-        strip += .48 * smoothstep(1.3,2.48,vViewPosition.y) * smoothstep(.76,1.24,-vViewPosition.x);
-        outgoingLight = outgoingLight*.47 + vec3(.128,.145,.169)*strip;
-      `
-        : `
-        float x = -vViewPosition.x + .50 * normal.x;
-        float strip = exp(-pow(abs(x+.68)*1.32,2.));
-        float rim = smoothstep(1.,1.82,abs(x));
-        float light = (.010+.065*strip+.084*rim)*smoothstep(.08,.84,normal.z);
-        float satin = 1. - smoothstep(.04,.3,diffuseColor.g);
-        outgoingLight = mix(outgoingLight, outgoingLight*.29 + vec3(.89,.93,1.)*
-          light*(.86 + .42*normal.y)*diffuseColor.g/.022, satin);
-      `;
-      shader.fragmentShader = shader.fragmentShader.replace(
-        "#include <opaque_fragment>",
-        reflection + "\n#include <opaque_fragment>",
-      );
-    };
-  }
+  const switchFace = material(0x28292d, 0.1, 0.46);
+  const switchSocket = material(0x0b0c0f, 0.24, 0.52);
   const variants: { part: T.Mesh; white: boolean }[] = [];
   function variant(part: T.Mesh, white: boolean) {
     variants.push({ part, white });
   }
   function finish(white: boolean) {
+    switchFace.color.set(white ? 0xebebea : 0x292b30);
+    switchSocket.color.set(white ? 0x74767b : 0x0b0c0f);
     shell.color.set(white ? 0xdfe0dd : 0x27292d);
     keys.color.set(white ? 0xe3e4e0 : 0x2a2c30);
     grip.map = white ? pearl : diamond;
-    grip.bumpScale = white ? 0.07 : 0.14;
+    grip.bumpScale = white ? 0.055 : 0.105;
     grip.color.set(white ? 0xe3e3e2 : 0x40434a);
     shoulder.color.set(white ? 0xc7c9cb : 0x25272d);
     for (const item of variants) item.part.visible = item.white === white;
@@ -260,12 +235,12 @@ export function mouse() {
   // The thumb switches and rubber share the same curved support surface.
   function thumbRadius(z: number, v: number) {
     const width = section(z, 2);
-    const shelf = T.MathUtils.smoothstep(z, 498, 595);
+
     const reach = Math.max(0, section(z, 4) - width - 8);
-    return (
-      width +
-      reach * span(shelf, Math.sin(v * 1.85), v ** 4 - 0.043 * Math.sin(v * pi))
-    );
+    // Separate the rounded upper flank from the ledge at the base.
+    // A change in ledge width should not dent the wall under the keys.
+    const bow = 9 * (1 - Math.exp(-reach / 12));
+    return width + bow * Math.sin(pi * v) + reach * v ** 4.6;
   }
   // Recess the center for the connector and sweep each side of the nose
   // back to the first foot. Both cheeks tuck under the leading key edges.
@@ -273,10 +248,10 @@ export function mouse() {
     const outer = section(nose, side < 0 ? 2 : 3);
     function cheek(u: number, v: number): Vec {
       const r = span(u, 83, outer);
-      const tip = side < 0 ? 98 : 64;
+      const tip = side < 0 ? 92 : 56;
       const start = span(u, tip, 143);
       const x = 601 + side * r;
-      const height = Math.min(crown(x, start) - 12, section(start, 1) - 16);
+      const height = crown(x, start) - 9;
       return world(x, span(v, height, 5), span(v, start, 227));
     }
     patch(black, cheek, 42, 4);
@@ -313,16 +288,15 @@ export function mouse() {
       8,
     );
   }
-  patch(
-    spine,
-    (u, v) => {
-      const x = 543 + 116 * u;
-      const z = span(v, 143 + 12 * u * u, 211);
-      return world(x, crown(x, z) + 4, z);
-    },
-    32,
-    16,
+  // The solid bridge overlaps the front apron and both key undersides.
+  // Its rolled edge stays visible from the front and at grazing angles.
+  const bridge = box(
+    world(601, 225, 186),
+    [0.59, 0.2, 0.43],
+    material(0x292c32, 0.32, 0.43),
+    0.042,
   );
+  bridge.rotation.x = -0.29;
   // Taper the black apron toward the feet on the front and rear faces.
   function fascia(u: number, v: number): Vec {
     const x = 601 + (2 * u - 1) * section(nose, u < 0.5 ? 2 : 3);
@@ -346,10 +320,11 @@ export function mouse() {
   for (const side of [-1, 1]) {
     const col = side < 0 ? 2 : 3;
     const gripHeight = (z: number) =>
-      section(z, 5) -
-      (side > 0 ? 24 * (1 - T.MathUtils.smoothstep(z, 345, 740)) : 0);
-    const gripStart = side < 0 ? 173 : 130;
-    const gripEnd = side < 0 ? 1155 : 1127;
+      side < 0
+        ? thumbHeight(z)
+        : section(z, 5) - 24 * (1 - T.MathUtils.smoothstep(z, 345, 740));
+    const gripStart = side < 0 ? 150 : 130;
+    const gripEnd = side < 0 ? 1149 : 1127;
     // The narrow rail is a loft between the rubber and palm edges.
     // A constant-width strip in plan would expand at the back in side view.
     patch(
@@ -370,7 +345,7 @@ export function mouse() {
         const top = crown(x, z) - 54 * recess;
         const edge = span(
           (u - 0.85) / 0.15,
-          section(z, 7) - 12,
+          palmHeight(601 + side * inside, z) - 12,
           gripHeight(z) + 2,
         );
         const h =
@@ -413,7 +388,7 @@ export function mouse() {
     );
     // Both ends of the side panel follow the compound slope of the shell.
     function panel(v: number, t: number): Vec {
-      const start = gripStart + (side < 0 ? 121 : 92) * v ** 1.65;
+      const start = gripStart + (side < 0 ? 112 * v : 92 * v ** 1.65);
       const z = span(t, start, gripEnd - 9 * (2 * v - 1) ** 6);
       const [x, y] = wall(z, v);
       const lip = 1 - Math.exp(-Math.min(t, 1 - t) * 78);
@@ -563,30 +538,31 @@ export function mouse() {
   // sloped grip so its bevel and socket follow the curve of the sidewall.
   const switches = [
     [
-      [468, 281],
-      [579, 307],
-      [615, 247],
-      [496, 235],
+      [438, 315],
+      [589, 350],
+      [633, 275],
+      [487, 263],
     ],
     [
-      [609, 315],
-      [739, 326],
-      [776, 267],
-      [646, 255],
+      [603, 353],
+      [754, 362],
+      [801, 286],
+      [652, 275],
     ],
     [
-      [766, 327],
-      [912, 319],
-      [894, 273],
-      [800, 268],
+      [779, 360],
+      [943, 345],
+      [915, 292],
+      [824, 282],
     ],
     [
-      [425, 187],
-      [515, 192],
-      [555, 133],
-      [463, 127],
+      [393, 214],
+      [520, 218],
+      [566, 141],
+      [438, 135],
     ],
   ];
+  const sideCenters: Vec[] = [];
   for (const points of switches) {
     for (const socket of [true, false]) {
       const shape = new T.Shape();
@@ -608,23 +584,49 @@ export function mouse() {
         shape.quadraticCurveTo(corner.x, corner.y, b.x, b.y);
       });
       shape.closePath();
-      const g = new T.ExtrudeGeometry(shape, {
-        depth: socket ? 17 : 30,
-        bevelThickness: 5,
-        bevelSize: 4,
-        bevelSegments: 3,
-        curveSegments: 5,
+      // Sample the entire face in rings. Bending a single triangulated
+      // polygon along the sidewall leaves a diagonal crease on each cap.
+      const count = 64;
+      const contour = shape.getSpacedPoints(count);
+      const vertices: number[] = [],
+        indices: number[] = [];
+      // The lower switch needs more clearance above the thumb rest.
+      const depth = (socket ? 17 : 27) + (cy < 220 ? 6 : 0);
+      // Keep the cap tangent to the supporting wall. Only the skirt
+      // follows the ledge, so the thumb flare cannot bend the key face.
+      const support = (z: number, h: number) =>
+        thumbRadius(z, (thumbHeight(z) - h) / (thumbHeight(z) - 32));
+      const base = support(cz, cy);
+      const slope = (support(cz + 50, cy) - support(cz - 50, cy)) / 100;
+      const tilt = (support(cz, cy + 24) - support(cz, cy - 24)) / 48;
+      if (!socket) sideCenters.push(world(601 - base - depth - 2, cy, cz));
+      const layers = Array.from({ length: 11 }, (_, i) => [
+        (0.9 * i) / 10,
+        depth,
+      ]);
+      layers.push([0.967, depth - 1], [1, depth - 4], [1, 0]);
+      layers.forEach(([r, d], j) => {
+        for (let i = 0; i < count; i++) {
+          const z = cz + contour[i].x * r,
+            h = cy + contour[i].y * r;
+          const tangent =
+            base +
+            slope * (z - cz) +
+            tilt * (h - cy) -
+            ((z - cz) ** 2 + (h - cy) ** 2) / 2150;
+          const x = 601 - (d === 0 ? support(z, h) : tangent + d);
+          vertices.push(...world(x, h, z));
+          if (!j) continue;
+          const k = j * count + i,
+            l = j * count + ((i + 1) % count);
+          indices.push(k - count, k, l, l, l - count, k - count);
+        }
       });
-      const pos = g.attributes.position;
-      for (let i = 0; i < pos.count; i++) {
-        const z = pos.getX(i) + cz,
-          h = pos.getY(i) + cy;
-        const v = (section(z, 5) - h) / (section(z, 5) - 32);
-        const x = 601 - thumbRadius(z, v) - pos.getZ(i) + (socket ? 3 : 9);
-        pos.setXYZ(i, ...world(x, h, z));
-      }
+      const g = new T.BufferGeometry();
+      g.setAttribute("position", new T.Float32BufferAttribute(vertices, 3));
+      g.setIndex(indices);
       g.computeVertexNormals();
-      add(g, socket ? black : shoulder);
+      add(g, socket ? switchSocket : switchFace);
     }
   }
 
@@ -694,5 +696,24 @@ export function mouse() {
         .addScalar(0.006);
     }
   }
-  return { group, illuminate, finish };
+  const keyCenter = (x: number, z: number) => world(x, crown(x, z) + 14, z);
+  const wheelPoint = (offset: number): Vec => [
+    0,
+    wheelY + Math.sqrt(0.56 ** 2 - (offset / 1.09) ** 2),
+    wheelZ + offset,
+  ];
+  const buttonCenters = [
+    keyCenter(445, 212),
+    keyCenter(750, 212),
+    wheelPoint(0),
+    wheelPoint(-0.51),
+    wheelPoint(0.48),
+    keyCenter(491, 336),
+    keyCenter(711, 336),
+    keyCenter(601, 572),
+    sideCenters[3],
+    sideCenters[0],
+    sideCenters[1],
+  ];
+  return { group, illuminate, finish, buttonCenters };
 }

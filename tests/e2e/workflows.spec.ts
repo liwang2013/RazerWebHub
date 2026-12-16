@@ -18,8 +18,10 @@ test("edits, verifies, and discards settings", async ({ page }) => {
     page.getByRole("button", { name, exact: true });
   await button("800").click();
   await button("4000").click();
+  await expect(page.locator("#actions")).toContainText("Unsaved changes");
   await button("Apply changes").click();
-  await expect(page.getByRole("status").first()).toContainText("No hardware");
+  await expect(page.locator("#actions")).not.toContainText("Unsaved changes");
+  await expect(page.locator("#message")).toContainText("No hardware");
   await button("Performance").click();
   await page.getByLabel("Link X and Y axes").uncheck();
   await page.getByLabel("DPI y").fill("1250");
@@ -100,6 +102,8 @@ test("keeps settings usable without WebGL or WebHID", async ({ page }) => {
   await expect(page.locator("#leftKey")).toBeVisible();
   await expect(page.locator("#splitKey")).toBeHidden();
   await page.getByRole("button", { name: "White shell" }).click();
+  await page.getByRole("button", { name: "Buttons", exact: true }).click();
+  await expect(page.locator(".static-numbers text:visible")).toHaveCount(8);
   await expect(page.locator("#leftKey")).toBeHidden();
   await expect(page.locator("#splitKey")).toBeVisible();
   await expect(page.locator("#cornerKey")).toBeVisible();
@@ -146,59 +150,97 @@ test("does not claim a connection for an opened interface with bad replies", asy
   await expect(page.locator("#message")).toContainText("retry");
   await expect(page.locator(".badge")).toHaveText("Demo mode");
 });
-test("connects only on valid DPI and clears state on unplug", async ({
-  page,
-}) => {
-  await page.addInitScript(() => {
-    let last = new Uint8Array();
-    const d = {
-      vendorId: 0x1532,
-      productId: 227,
-      collections: [
-        {
-          featureReports: [
-            { reportId: 0, items: [{ reportSize: 8, reportCount: 90 }] },
-          ],
+for (const wireless of [true, false])
+  test(`shows ${wireless ? "wireless" : "wired"} status only after valid DPI and clears it on unplug`, async ({
+    page,
+  }) => {
+    await page.addInitScript((wireless: boolean) => {
+      let last = new Uint8Array();
+      const d = {
+        vendorId: 0x1532,
+        productId: wireless ? 227 : 226,
+        collections: [
+          {
+            featureReports: [
+              { reportId: 0, items: [{ reportSize: 8, reportCount: 90 }] },
+            ],
+          },
+        ],
+        opened: false,
+        async open() {
+          this.opened = true;
         },
-      ],
-      opened: false,
-      async open() {
-        this.opened = true;
-      },
-      async close() {
-        this.opened = false;
-      },
-      async sendFeatureReport(_: number, p: Uint8Array<ArrayBuffer>) {
-        last = p.slice();
-      },
-      async receiveFeatureReport() {
-        const a = last;
-        if (a[6] === 4 && a[7] === 133) {
-          a[0] = 2;
-          a.set([1, 3, 32, 3, 32], 8);
-          a[88] = a.slice(2, 88).reduce((n, v) => n ^ v, 0);
-        } else a[0] = 5;
-        return new DataView(a.buffer);
-      },
-    };
-    Object.defineProperty(navigator, "hid", {
-      value: Object.assign(new EventTarget(), {
-        requestDevice: async () => [d],
-        unplug() {
-          navigator.hid.dispatchEvent(
-            Object.assign(new Event("disconnect"), { device: d }),
-          );
+        async close() {
+          this.opened = false;
         },
-      }),
-    });
+        async sendFeatureReport(_: number, p: Uint8Array<ArrayBuffer>) {
+          last = p.slice();
+        },
+        async receiveFeatureReport() {
+          const a = last;
+          if (a[6] === 4 && a[7] === 133) {
+            a[0] = 2;
+            a.set([1, 3, 32, 3, 32], 8);
+            a[88] = a.slice(2, 88).reduce((n, v) => n ^ v, 0);
+          } else if (a[6] === 7 && a[7] === 128) {
+            a[0] = 2;
+            a[9] = wireless ? 204 : 51;
+            a[88] = a.slice(2, 88).reduce((n, v) => n ^ v, 0);
+          } else if (a[6] === 7 && a[7] === 132) {
+            a[0] = 2;
+            a[9] = wireless ? 0 : 1;
+            a[88] = a.slice(2, 88).reduce((n, v) => n ^ v, 0);
+          } else a[0] = 5;
+          return new DataView(a.buffer);
+        },
+      };
+      Object.defineProperty(navigator, "hid", {
+        value: Object.assign(new EventTarget(), {
+          requestDevice: () =>
+            new Promise((resolve) => {
+              Object.assign(navigator.hid, { choose: () => resolve([d]) });
+            }),
+          unplug() {
+            navigator.hid.dispatchEvent(
+              Object.assign(new Event("disconnect"), { device: d }),
+            );
+          },
+        }),
+      });
+    }, wireless);
+    await page.reload();
+    await page.getByText("Connect mouse").click();
+    await expect(page.locator("#intro .badge.pending")).toHaveText(
+      "Connecting…",
+    );
+    await page.evaluate(() => (navigator.hid as any).choose());
+    await expect(page.locator("#intro .badge.connected")).toHaveText(
+      "Connected",
+    );
+    await expect(page.locator("#intro")).toContainText(
+      wireless ? "Wireless" : "USB wired",
+    );
+    await expect(page.locator("#actions")).not.toContainText("Connected");
+    await expect(page.locator("#intro .charge")).toHaveText(
+      wireless ? "80%" : "20%",
+    );
+    if (!wireless) await expect(page.locator(".charge.charging")).toBeVisible();
+    if (wireless && process.env.CAPTURE)
+      await page
+        .locator("#intro")
+        .screenshot({ path: "docs/screenshots/connected.png" });
+    await page.setViewportSize({ width: 375, height: 820 });
+    await expect(page.locator("#intro")).toBeInViewport();
+    expect(
+      await page.evaluate(() => document.body.scrollWidth),
+    ).toBeLessThanOrEqual(375);
+    await expect(page.locator(".value strong")).toHaveText("800");
+    await expect(page.getByText("Polling rate")).toHaveCount(0);
+    await expect(page.locator("#profile")).toHaveValue("Device");
+    await page.evaluate(() => (navigator.hid as any).unplug());
+    await expect(page.locator("#intro .badge.disconnected")).toContainText(
+      "Disconnected",
+    );
+    await expect(page.locator("#intro .charge")).toHaveCount(0);
+    await expect(page.getByText("Connect mouse")).toBeVisible();
   });
-  await page.reload();
-  await page.getByText("Connect mouse").click();
-  await expect(page.locator(".badge")).toHaveText("Wireless");
-  await expect(page.locator(".value strong")).toHaveText("800");
-  await expect(page.getByText("Polling rate")).toHaveCount(0);
-  await expect(page.locator("#profile")).toHaveValue("Device");
-  await page.evaluate(() => (navigator.hid as any).unplug());
-  await expect(page.locator(".badge")).toContainText("Disconnected");
-  await expect(page.getByText("Connect mouse")).toBeVisible();
-});

@@ -1,5 +1,13 @@
 # Changelog
 
+## 0.1.4
+
+- Reshaped the thumb grip and side buttons and added a solid bridge in front of the wheel.
+- Replaced screen-space highlights with standard Three.js materials and scene lighting.
+- Added a numbered button guide that follows the preview as it rotates.
+- Kept the viewer size consistent across tabs and moved the connection indicator next to the device name.
+- Added tests for a full top rotation, side button surfaces, marker visibility, layout and simulated connection states.
+
 ## 0.1.3
 
 - Rebuilt the right grip and thumb ledge from measured top-view outlines, with a narrower nose and a fuller rear grip.

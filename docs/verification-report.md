@@ -1,13 +1,23 @@
-# Verification report for v0.1.3
+# Verification report for v0.1.4
 
 Local environment used Node 24, Vitest and headless Google Chrome on macOS. Playwright opened the production HTML via a file URL with networking disabled. No physical mouse was used.
 
 | Suite | Result | What it checks |
 | --- | --- | --- |
 | Vitest | 23 / 23 | Packet format, queue behavior, capability handling, simulated faults, settings and invalid profiles |
-| Playwright | 10 / 10 | Standalone preview, top outline, side seam and rear lighting, shell selection and persistence, edit and discard, JSON round trip, 375 px layout, fallback, invalid and valid simulated interfaces |
+| Playwright | 15 / 15 | Standalone preview, full rotation, side keys, numbered controls, tab layout, connection status, top outline, side seam and rear lighting, shell selection and persistence, edit and discard, JSON round trip, 375 px layout, fallback, invalid and valid simulated interfaces |
 | TypeScript and Vite | Pass | Strict types and one HTML output |
 | USB cable and receiver | Pending | Physical behavior, firmware variations and persistence |
+
+## Viewer and connection status in 0.1.4
+
+The [preview tests](../tests/e2e/preview.spec.ts) open the offline build and move the pointer through a full turn in Top view for each finish. At 15° intervals they follow five points on the model and average each RGB channel over a 7 × 7 pixel area. In 0.1.3 the bridge remained opaque but its green channel ranged from 26 to 94. The screen-space highlight was removed. The solid bridge now uses the same scene lights as the rest of the mouse. Its sampled color stayed at RGB (45, 48, 53) for both finishes. Across the five points, the largest change in any channel was 2 on white and 1 on black on local Chrome.
+
+The side test checks the shoulder height and the interior of each white switch. The old mesh bent large triangles across a curved wall, leaving diagonal creases. Each button now has a rounded face tangent to the grip. The [side view](screenshots/side.png) retains a 5-pixel rear seam at the desktop test position.
+
+At 1440 × 950, the old Performance tab stretched the viewer's inner height from 532 to 659 pixels. It now stays at 532 pixels across all five tabs. The test also compares viewer and canvas dimensions at viewport widths of 900 and 375 pixels. Additional checks cover the 11 numbered markers, top and side views, expansion and the static fallback.
+
+The [connection tests](../tests/e2e/workflows.spec.ts) hold the simulated chooser open to check the pending badge, then provide wired and wireless responses. They verify transport, battery, charging, unplug and rejected replies. [This header](screenshots/connected.png) shows the wireless fixture.
 
 ## Top profile in 0.1.3
 
