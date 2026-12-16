@@ -1,4 +1,4 @@
-# Verification report for v0.1.5
+# Verification report for v0.1.6
 
 Local environment used Node 24, Vitest and headless Google Chrome on macOS. Playwright opened the production HTML via a file URL with networking disabled. No physical mouse was used.
 
@@ -8,6 +8,10 @@ Local environment used Node 24, Vitest and headless Google Chrome on macOS. Play
 | Playwright | 16 / 16 | Enlarged grip texture and edge, standalone preview, full rotation, side keys, numbered controls, tab layout, connection status, top outline, side seam and rear lighting, shell selection and persistence, edit and discard, JSON round trip, 375 px layout, fallback, invalid and valid simulated interfaces |
 | TypeScript and Vite | Pass | Strict types and one HTML output |
 | USB cable and receiver | Pending | Physical behavior, firmware variations and persistence |
+
+## Thumb button guide in 0.1.6
+
+Version 0.1.5 rendered four thumb switches but labeled only three. The [preview test](../tests/e2e/preview.spec.ts) reproduced the missing marker. It now checks for 12 labels in 3D, 8 in Top and 4 in Side, with 12 to the right of 11 in the [side view](screenshots/buttons-side.png).
 
 ## Shell and thumb rest in 0.1.5
 

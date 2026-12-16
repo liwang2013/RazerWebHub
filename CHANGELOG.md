@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.1.6
+
+- Added the missing number 12 to the rear thumb button in the rotating guide.
+
 ## 0.1.5
 
 - Matched the left thumb rest more closely to the top outline and wrapped the tread around its curve.

@@ -207,10 +207,10 @@ test("button numbers track the visible face and leave device settings alone", as
   await numbers.click();
   const markers = page.locator(".button-number:visible");
   await expect(markers).toHaveText(
-    Array.from({ length: 11 }, (_, i) => String(i + 1)),
+    Array.from({ length: 12 }, (_, i) => String(i + 1)),
   );
   await page.setViewportSize({ width: 375, height: 820 });
-  await expect(markers).toHaveCount(11);
+  await expect(markers).toHaveCount(12);
   await page.setViewportSize({ width: 1440, height: 950 });
   await button("Top").click();
   await expect(markers).toHaveText(["1", "2", "3", "4", "5", "6", "7", "8"]);
@@ -219,13 +219,19 @@ test("button numbers track the visible face and leave device settings alone", as
       .locator("#viewer")
       .screenshot({ path: "docs/screenshots/buttons-top.png" });
   await button("Side").click();
-  await expect(markers).toHaveText(["9", "10", "11"]);
+  const thumbNumbers = ["9", "10", "11", "12"];
+  await expect(markers).toHaveText(thumbNumbers);
+  const [middle, rear] = await markers.evaluateAll((labels) =>
+    labels.slice(2).map((label) => label.getBoundingClientRect().x),
+  );
+  expect(rear).toBeGreaterThan(middle);
   if (process.env.CAPTURE)
     await page
       .locator("#viewer")
       .screenshot({ path: "docs/screenshots/buttons-side.png" });
   await button("Black shell").click();
   await button("Expand preview").click();
+  await expect(markers).toHaveText(thumbNumbers);
   await expect(numbers).toHaveAttribute("aria-pressed", "true");
   await numbers.click();
   await expect(markers).toHaveCount(0);

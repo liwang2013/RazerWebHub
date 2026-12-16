@@ -794,6 +794,7 @@ export function mouse() {
     sideCenters[3],
     sideCenters[0],
     sideCenters[1],
+    sideCenters[2],
   ];
   return { group, illuminate, finish, buttonCenters };
 }

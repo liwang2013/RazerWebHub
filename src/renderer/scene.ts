@@ -101,8 +101,7 @@ export function scene(host: HTMLElement, navigate: (page: string) => void) {
   el.onpointercancel = () => {
     drag = null;
   };
-  // Numbering follows the supplied diagram, including scroll and tilt
-  // directions. Project model coordinates so the text stays upright.
+  // Project model coordinates so the numbers stay upright during rotation.
   let numbered = false;
   const markers = buttonCenters.map((point, i) => {
     const label = document.createElement("span");
@@ -128,7 +127,7 @@ export function scene(host: HTMLElement, navigate: (page: string) => void) {
       let x = ((projected.x + 1) * width) / 2;
       let y = ((1 - projected.y) * height) / 2;
       // Spread nearby labels along their projected separation. This keeps
-      // the two thumb switches distinguishable even in the default view.
+      // the thumb switches distinguishable even in the default view.
       for (const [u, v] of placed) {
         const distance = Math.hypot(x - u, y - v);
         if (distance >= size + 2) continue;
