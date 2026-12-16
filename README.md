@@ -60,6 +60,8 @@ The first HTML prototype grew out of a Synapse Web pairing problem. A coding age
 
 ## Credits and license
 
-[MacRazer](https://github.com/SorcRR/MacRazer) and [OpenRazer](https://github.com/openrazer/openrazer) provided protocol references. This implementation builds on the original WebHID HTML prototype. The procedural model approximates the supplied top, side, front and rear views. The dimensions are estimates from images. No vendor CAD file or source photographs are bundled.
+The WebHID implementation draws on device specifications from [MacRazer](https://github.com/SorcRR/MacRazer) and HID protocol conventions documented by [OpenRazer](https://github.com/openrazer/openrazer). RazerWebHub runs independently in the browser without either project as a dependency.
+
+This implementation builds on the original WebHID HTML prototype. The procedural model approximates the supplied top, side, front and rear views. The dimensions are estimates from images. No vendor CAD file or source photographs are bundled.
 
 [MIT](LICENSE) for this project. The standalone file includes notices for [Three.js](https://github.com/mrdoob/three.js) and [Lucide](https://lucide.dev/). Razer and Basilisk are trademarks of their respective owners. RazerWebHub is an independent project, unaffiliated with Razer Inc.
