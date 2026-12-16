@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.1.7
+
+- Split the black model’s center rocker into two separate keys to match the white model.
+- Numbered the center keys 8 and 9 and the four thumb buttons 10–13 on both finishes.
+- Added a rotatable Bottom view with feet, sensor, switches and a circular cover, plus a static view for browsers without WebGL.
+
 ## 0.1.6
 
 - Added the missing number 12 to the rear thumb button in the rotating guide.

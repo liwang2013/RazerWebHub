@@ -393,7 +393,7 @@ dialog {
   color: #ccd1d6;
 }
 #views {
-  bottom: 22px;
+  bottom: 12px;
   gap: 10px;
 }
 #views .numbers {
@@ -512,6 +512,9 @@ h2 {
   background: transparent;
   color: #a8adb5;
   border-radius: 6px;
+}
+#views .segments button:last-child {
+  min-width: 66px;
 }
 #views [aria-pressed="true"] {
   background: #32373c;
@@ -736,6 +739,11 @@ pre {
     padding: 17px;
   }
 }
+@media (max-width: 1100px) {
+  #views span {
+    display: none;
+  }
+}
 @media (max-width: 960px) {
   header .wrap {
     height: auto;
@@ -755,14 +763,25 @@ pre {
   .layout {
     grid-template-columns: minmax(0, 1fr) minmax(365px, 1fr);
   }
-  #views span,
   #actions small {
     display: none;
   }
   #views {
     justify-content: center;
+    gap: 6px;
+    left: 8px;
+    right: 8px;
+  }
+  #views .segments button {
+    min-width: 39px;
+    font-size: 12px;
+  }
+  #views .segments button:last-child {
+    min-width: 55px;
   }
   #views .numbers {
+    font-size: 12px;
+    flex-shrink: 0;
     margin-left: 0;
     height: 32px;
     padding: 0 7px;
@@ -796,19 +815,16 @@ pre {
     min-height: 0;
   }
 
-  #viewBar,
-  #views {
+  #viewBar {
     left: 16px;
     right: 16px;
-  }
-  #viewBar {
     top: 8px;
   }
   #views {
     bottom: 12px;
   }
   #stage {
-    inset: 6% 0 10%;
+    inset: 7% 0 12%;
   }
   nav {
     gap: 3px;
@@ -919,6 +935,9 @@ pre {
   height: 85%;
   width: auto;
   position: absolute;
+}
+.bottom-light {
+  fill: currentColor;
 }
 #viewer {
   --shell: #404248;

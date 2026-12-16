@@ -207,19 +207,29 @@ test("button numbers track the visible face and leave device settings alone", as
   await numbers.click();
   const markers = page.locator(".button-number:visible");
   await expect(markers).toHaveText(
-    Array.from({ length: 12 }, (_, i) => String(i + 1)),
+    Array.from({ length: 13 }, (_, i) => String(i + 1)),
   );
   await page.setViewportSize({ width: 375, height: 820 });
-  await expect(markers).toHaveCount(12);
+  await expect(markers).toHaveCount(13);
   await page.setViewportSize({ width: 1440, height: 950 });
   await button("Top").click();
-  await expect(markers).toHaveText(["1", "2", "3", "4", "5", "6", "7", "8"]);
+  await expect(markers).toHaveText([
+    "1",
+    "2",
+    "3",
+    "4",
+    "5",
+    "6",
+    "7",
+    "8",
+    "9",
+  ]);
   if (process.env.CAPTURE)
     await page
       .locator("#viewer")
       .screenshot({ path: "docs/screenshots/buttons-top.png" });
   await button("Side").click();
-  const thumbNumbers = ["9", "10", "11", "12"];
+  const thumbNumbers = ["10", "11", "12", "13"];
   await expect(markers).toHaveText(thumbNumbers);
   const [middle, rear] = await markers.evaluateAll((labels) =>
     labels.slice(2).map((label) => label.getBoundingClientRect().x),
@@ -237,4 +247,111 @@ test("button numbers track the visible face and leave device settings alone", as
   await expect(markers).toHaveCount(0);
   await button("Close expanded preview").click();
   await expect(button("Apply changes")).toBeDisabled();
+});
+
+test("both finishes have separate center keys under markers 8 and 9", async ({
+  page,
+}) => {
+  const button = (name: string) =>
+    page.getByRole("button", { name, exact: true });
+  await button("Top").click();
+  await button("Buttons").click();
+  for (const color of ["Black", "White"]) {
+    await button(color + " shell").click();
+    const markers = page.locator(".button-number:visible");
+    await expect(markers).toHaveCount(9);
+    const [front, rear] = await markers.evaluateAll((nodes) =>
+      nodes.slice(7).map((n) => n.getBoundingClientRect()),
+    );
+    expect(rear.top).toBeGreaterThanOrEqual(front.bottom);
+    expect(Math.abs(front.x - rear.x)).toBeLessThan(1);
+    // Sample the WebGL layer beneath the labels. A single long key has no gap.
+    await expect
+      .poll(() =>
+        page.locator("canvas").evaluate((el: HTMLCanvasElement) => {
+          const { width: w, height: h } = el,
+            scale = Math.min(w / 1528, h / 1472);
+          const ctx = document.createElement("canvas").getContext("2d")!;
+          const sample = (z: number) => {
+            ctx.drawImage(
+              el,
+              Math.round(w / 2) - 2,
+              Math.round(h / 2 + (z - 685) * scale) - 1,
+              5,
+              3,
+              0,
+              0,
+              5,
+              3,
+            );
+            const pixels = ctx.getImageData(0, 0, 5, 3).data;
+            return (
+              pixels.filter((_, i) => i % 4 === 1).reduce((a, b) => a + b, 0) /
+              15
+            );
+          };
+          return Math.min(sample(530), sample(606)) - sample(571);
+        }),
+      )
+      .toBeGreaterThan(10);
+  }
+});
+
+test("Bottom shows the sensor and feet without top or thumb markers", async ({
+  page,
+}) => {
+  const button = (name: string) =>
+    page.getByRole("button", { name, exact: true });
+  await button("Buttons").click();
+  await expect(button("Bottom")).toBeVisible();
+  await button("Bottom").click();
+  await expect(button("Bottom")).toHaveAttribute("aria-pressed", "true");
+  await expect(page.locator(".button-number:visible")).toHaveCount(0);
+  const sample = () =>
+    page.locator("canvas").evaluate((el: HTMLCanvasElement) => {
+      const { width: w, height: h } = el,
+        scale = Math.min(w / 1528, h / 1472);
+      const ctx = document.createElement("canvas").getContext("2d")!;
+      return [
+        [-190, 378],
+        [145, 396],
+        [290, 821],
+        [0, 1202],
+        [-66, 734],
+        [0, 734],
+      ].map(([x, z]) => {
+        ctx.drawImage(
+          el,
+          Math.round(w / 2 + x * scale),
+          Math.round(h / 2 + (z - 685) * scale),
+          1,
+          1,
+          0,
+          0,
+          1,
+          1,
+        );
+        return ctx.getImageData(0, 0, 1, 1).data[1];
+      });
+    });
+  for (const color of ["Black", "White"]) {
+    await button(color + " shell").click();
+    await expect
+      .poll(async () => Math.min(...(await sample()).slice(0, 5)))
+      .toBeGreaterThan(105);
+    expect((await sample())[5]).toBeLessThan(90);
+  }
+  if (process.env.CAPTURE)
+    await page
+      .locator("#viewer")
+      .screenshot({ path: "docs/screenshots/bottom.png" });
+  for (const width of [768, 320]) {
+    await page.setViewportSize({ width, height: 800 });
+    const bar = page.locator("#views");
+    expect(await bar.evaluate((el) => el.scrollWidth <= el.clientWidth)).toBe(
+      true,
+    );
+  }
+  await button("Top").click();
+  await expect(page.locator(".button-number:visible")).toHaveCount(9);
 });

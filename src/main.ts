@@ -1,4 +1,5 @@
 import "./style.css";
+import bottom from "./renderer/bottom.svg?raw";
 import fallback from "./renderer/fallback.svg?raw";
 import {
   createElement,
@@ -331,8 +332,10 @@ function views() {
   const chooser = `<div class="finishes" role="group" aria-label="Preview finish">
   ${["Black", "White"].map((v, i) => `<button data-act="finish-${v}" aria-label="${v} shell" aria-pressed="${whiteShell === Boolean(i)}" title="${v} shell · preview only"></button>`).join("")}</div>`;
   const numbers = `<button class="numbers" data-act="numbers" aria-pressed="${numbered}" title="Toggle button numbers">${icon(ListOrdered)} Buttons</button>`;
+  const angles = display ? ["3D", "Top", "Side", "Bottom"] : ["Top", "Bottom"];
+  const viewButtons = `<div class="segments">${angles.map((v) => `<button data-act="view-${v}" aria-pressed="${v === view}">${v}</button>`).join("")}</div>`;
   if (!display) {
-    $("views").innerHTML = numbers;
+    $("views").innerHTML = (view === "Bottom" ? "" : numbers) + viewButtons;
     $("viewBar").innerHTML = `<span>Static preview</span>${chooser}`;
     return;
   }
@@ -340,7 +343,7 @@ function views() {
   $("viewBar").innerHTML =
     `<span>${icon(Box)} Device preview</span>${chooser}${btn("expand", expanded ? "Close expanded preview" : "Expand preview", expanded ? Minimize : Maximize)}`;
   $("views").innerHTML =
-    `<span>${icon(Rotate3d)} Drag to rotate</span>${numbers}<div class="segments">${["3D", "Top", "Side"].map((v) => `<button data-act="view-${v}" aria-pressed="${v === view}">${v}</button>`).join("")}</div>`;
+    `<span>${icon(Rotate3d)} Drag to rotate</span>${numbers}${viewButtons}`;
 }
 const dialog = document.querySelector("dialog")!;
 let priorLog: string[] = [];
@@ -466,7 +469,8 @@ async function click(a: string) {
       return;
     case "view":
       view = val;
-      display?.view(view);
+      if (display) display.view(view);
+      else $("stage").innerHTML = view === "Bottom" ? bottom : fallback;
       views();
       return;
     case "expand":
@@ -690,6 +694,7 @@ async function start() {
     display = scene($("stage"), navigate);
     display.finish(whiteShell);
   } catch {
+    view = "Top";
     $("stage").innerHTML = fallback;
     $("stage").classList.add("fallback");
   }

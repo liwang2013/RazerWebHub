@@ -1,13 +1,19 @@
-# Verification report for v0.1.6
+# Verification report for v0.1.7
 
 Local environment used Node 24, Vitest and headless Google Chrome on macOS. Playwright opened the production HTML via a file URL with networking disabled. No physical mouse was used.
 
 | Suite | Result | What it checks |
 | --- | --- | --- |
 | Vitest | 25 / 25 | Key and palm curvature, packet format, queue behavior, capability handling, simulated faults, settings and invalid profiles |
-| Playwright | 16 / 16 | Enlarged grip texture and edge, standalone preview, full rotation, side keys, numbered controls, tab layout, connection status, top outline, side seam and rear lighting, shell selection and persistence, edit and discard, JSON round trip, 375 px layout, fallback, invalid and valid simulated interfaces |
+| Playwright | 18 / 18 | Center key separation, underside details, enlarged grip texture and edge, standalone preview, full rotation, side keys, numbered controls, tab layout, connection status, top outline, side seam and rear lighting, shell selection and persistence, edit and discard, JSON round trip, 375 px layout, fallback, invalid and valid simulated interfaces |
 | TypeScript and Vite | Pass | Strict types and one HTML output |
 | USB cable and receiver | Pending | Physical behavior, firmware variations and persistence |
+
+## Center buttons and bottom view in 0.1.7
+
+The [black](https://www.bestbuy.com/product/razer-basilisk-v4-pro-ergonomic-optical-gaming-mouse-with-8000-hz-polling-and-chroma-rgb-wireless-black/J39HWFT2R3) and [white](https://www.bestbuy.com/product/razer-basilisk-v4-pro-ergonomic-optical-gaming-mouse-with-8000-hz-polling-and-chroma-rgb-wireless-white/J39HWFT2R9) Best Buy 3D previews show two keys behind the wheel. Version 0.1.6 rendered a single rocker on black and placed a shared marker between the two white keys. Both finishes now use the existing white key shapes. See the [oblique view](screenshots/right-front.png) and the [numbered guide](screenshots/buttons-top.png).
+
+Four browser checks failed on 0.1.6 and passed after the changes. The [preview tests](../tests/e2e/preview.spec.ts) check the gap between the key faces on the WebGL canvas, separate markers 8 and 9, and all four side markers from 10 to 13. They sample the four feet, sensor ring and lens in [Bottom](screenshots/bottom.png), check that no numbers show through the base and check the toolbar at 320 and 768 pixels. The [fallback test](../tests/e2e/workflows.spec.ts) checks both keys and switches from Top to Bottom and back without WebGL. The underside is a visual approximation. The power and wireless switches are for illustration only.
 
 ## Thumb button guide in 0.1.6
 

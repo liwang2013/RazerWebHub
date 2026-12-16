@@ -13,7 +13,7 @@ export function scene(host: HTMLElement, navigate: (page: string) => void) {
   host.append(el);
   const world = new T.Scene(),
     camera = new T.OrthographicCamera(-4, 4, 4, -4, 0.01, 90);
-  const { group, illuminate, finish, buttonCenters } = mouse();
+  const { group, floorGlow, illuminate, finish, top, side } = mouse();
   world.add(group);
   world.add(new T.HemisphereLight(0xf8faff, 0xa7acb2, 1.42));
   function light(
@@ -26,10 +26,12 @@ export function scene(host: HTMLElement, navigate: (page: string) => void) {
     const l = new T.DirectionalLight(color, power);
     l.position.set(x, y, z);
     world.add(l);
+    return l;
   }
   light(-6, 5, -2, 2.03, 0xfffefd);
   light(4, 3, 2, 1.75, 0xe0e6ef);
   light(1, 1, -5, 1.08, 0xffffff);
+  const baseLight = light(-3, -7, -2, 0, 0xf9fbff);
   const plane = new T.PlaneGeometry(7, 10);
   const shadow = new T.Mesh(
     plane,
@@ -48,6 +50,7 @@ export function scene(host: HTMLElement, navigate: (page: string) => void) {
     "3D": [-0.62, 1.01],
     Top: [0, 1.57],
     Side: [-Math.PI / 2, 0],
+    Bottom: [Math.PI, -1.57],
   };
   let [theta, phi] = angles["3D"],
     goal = angles["3D"],
@@ -87,7 +90,7 @@ export function scene(host: HTMLElement, navigate: (page: string) => void) {
     drag.x = e.clientX;
     drag.y = e.clientY;
     theta -= dx * 0.011;
-    phi = T.MathUtils.clamp(phi + dy * 0.01, 0, 1.57);
+    phi = T.MathUtils.clamp(phi + dy * 0.01, -1.57, 1.57);
     goal = [theta, phi];
     dirty = true;
   };
@@ -103,7 +106,7 @@ export function scene(host: HTMLElement, navigate: (page: string) => void) {
   };
   // Project model coordinates so the numbers stay upright during rotation.
   let numbered = false;
-  const markers = buttonCenters.map((point, i) => {
+  const markers = [...top, ...side].map((point, i) => {
     const label = document.createElement("span");
     label.className = "button-number";
     label.textContent = String(i + 1);
@@ -121,7 +124,10 @@ export function scene(host: HTMLElement, navigate: (page: string) => void) {
     const width = el.clientWidth,
       height = el.clientHeight;
     for (const [i, { label, point }] of markers.entries()) {
-      label.hidden = i < 8 ? towardCamera.y < 0.58 : towardCamera.x > -0.28;
+      label.hidden =
+        i < top.length
+          ? towardCamera.y < 0.58
+          : towardCamera.x > -0.28 || towardCamera.y < -0.1;
       if (label.hidden) continue;
       projected.copy(point).project(camera);
       let x = ((projected.x + 1) * width) / 2;
@@ -183,6 +189,9 @@ export function scene(host: HTMLElement, navigate: (page: string) => void) {
       .setFromSphericalCoords(16, Math.PI / 2 - phi, theta)
       .add(center);
     camera.lookAt(center);
+    // The desk and its reflected light should never sit in front of the base.
+    shadow.visible = floorGlow.visible = phi >= 0;
+    baseLight.intensity = 2.15 * T.MathUtils.smoothstep(-phi, 0, 1);
     illuminate(settings, ms / 1000, tapped);
     renderer.render(world, camera);
     if (numbered) placeNumbers();

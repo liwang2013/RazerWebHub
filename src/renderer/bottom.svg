@@ -1,0 +1,42 @@
+<svg class="mouse-svg" viewBox="-425 0 850 1380" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Basilisk V4 Pro bottom view">
+ <!-- The front faces up and the thumb rest is on the right when flipped. -->
+ <g fill="#15171c" stroke="#383a41" stroke-width="6">
+  <path d="M-244 171L-70 58Q-56 49-56 68V147H60V99Q60 81 78 89L221 165Q282 225 300 509Q305 540 333 571L403 634Q445 694 427 966L308 1140H264Q178 1328 0 1328Q-169 1328-243 1154Q-334 1076-317 794L-294 342Q-279 194-244 171Z"/>
+  <path d="M-61 147H61V227H-61Z" fill="#484b51"/>
+  <path d="M-229 242H206Q278 303 290 525Q297 562 370 640Q397 674 383 959L265 1139H221Q160 1248 0 1254Q-183 1248-221 1139Q-292 1063-274 774L-258 342Z" fill="#22242a"/>
+ </g>
+ <path d="M-221 1176Q-10 1422 220 1176Q0 1467-221 1176" class="bottom-light" fill="#61ef76"/>
+ <g fill="#d0d1d3" stroke="#0a0c10" stroke-width="6">
+  <path data-depth="5" d="M-230 347Q-229 308-185 304L-134 298Q-109 297-106 325L-99 372L-111 462Q-114 487-139 487H-186Q-232 486-232 445Z"/>
+  <path data-depth="5" d="M75 354Q77 318 108 329L204 369Q225 379 226 403V441Q226 482 181 482H117Q69 482 69 442Z"/>
+  <path data-depth="5" d="M272 593Q282 582 301 598L354 643Q369 655 370 686L371 920Q370 978 315 992Q246 1003 245 934L259 633Q260 606 272 593Z"/>
+  <path data-depth="5" d="M-209 1052C-240 1005-170 984-159 1035C-110 1185 83 1192 169 1063C203 1014 288 1060 237 1118C107 1282-151 1265-209 1052Z"/>
+  <circle data-depth="5" data-bore="46" cx="0" cy="734" r="78"/>
+ </g>
+ <g fill="#06070a">
+  <circle data-depth="0.5" cx="0" cy="734" r="47"/>
+  <rect data-depth="1" x="-24" y="707" width="48" height="54" rx="10" fill="#25282c"/>
+  <rect data-depth="1.5" x="-18" y="713" width="36" height="42" rx="7" fill="#08090b"/>
+  <circle data-depth="2" cx="0" cy="734" r="11" fill="#223748"/>
+  <circle data-depth="2.5" cx="-4" cy="730" r="4" fill="#6694a0"/>
+  <rect data-depth="2" x="-175" y="690" width="68" height="88" rx="34"/>
+  <rect data-depth="3" x="-164" y="730" width="46" height="37" rx="17" fill="#4e994d"/>
+  <circle data-depth="4.5" cx="-141" cy="725" r="28" fill="#292b31"/>
+  <rect data-depth="2" x="106" y="697" width="66" height="76" rx="29"/>
+  <rect data-depth="5" x="114" y="705" width="50" height="60" rx="21" fill="#2a2c31"/>
+  <circle data-depth="2" cx="0" cy="993" r="156"/>
+  <circle data-depth="4" cx="0" cy="993" r="148" fill="#22242a"/>
+  <circle data-depth="1" cx="177" cy="959" r="7" fill="#73777c"/>
+  <circle data-depth="1" cx="177" cy="1007" r="5" fill="#73777c"/>
+ </g>
+ <g font-family="Arial, sans-serif" fill="#92969b" font-size="20" text-anchor="middle">
+  <text x="0" y="554" font-size="29">R A Z E R</text>
+  <text x="0" y="590" font-size="32">BASILISK V4 PRO</text>
+  <text x="-141" y="676">ON</text>
+  <text x="-141" y="806">OFF</text>
+  <text x="215" y="723">2.4</text>
+  <text x="215" y="759">BT</text>
+  <text x="-106" y="1000" font-size="15">· · · ·</text>
+  <text x="106" y="1000" font-size="15">· · · ·</text>
+ </g>
+</svg>

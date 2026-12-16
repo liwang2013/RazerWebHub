@@ -100,10 +100,18 @@ test("keeps settings usable without WebGL or WebHID", async ({ page }) => {
   await page.reload();
   await expect(page.locator(".mouse-svg")).toBeVisible();
   await expect(page.locator("#leftKey")).toBeVisible();
+  await expect(page.locator("#modeKey")).toBeVisible();
+  await expect(page.locator("#dpiKey")).toBeVisible();
   await expect(page.locator("#splitKey")).toBeHidden();
   await page.getByRole("button", { name: "White shell" }).click();
   await page.getByRole("button", { name: "Buttons", exact: true }).click();
-  await expect(page.locator(".static-numbers text:visible")).toHaveCount(8);
+  await expect(page.locator(".static-numbers text:visible")).toHaveCount(9);
+  await page.getByRole("button", { name: "Bottom", exact: true }).click();
+  await expect(
+    page.getByRole("img", { name: "Basilisk V4 Pro bottom view" }),
+  ).toBeVisible();
+  await expect(page.locator(".static-numbers text:visible")).toHaveCount(0);
+  await page.getByRole("button", { name: "Top", exact: true }).click();
   await expect(page.locator("#leftKey")).toBeHidden();
   await expect(page.locator("#splitKey")).toBeVisible();
   await expect(page.locator("#cornerKey")).toBeVisible();

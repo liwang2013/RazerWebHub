@@ -11,19 +11,21 @@ An unofficial browser-based Razer mouse configurator for macOS. Explore the Basi
 
 ### Preview the two finishes
 
-Choose a swatch in the upper right of the viewer. The white model has a split front key and two center buttons. The black model has a continuous left key and one center rocker. This choice stays in your browser, separate from lighting and device profiles.
+Choose a swatch in the upper right of the viewer. Both finishes have two separate buttons behind the scroll wheel. The white model has a split front key and the black model has a continuous left key. This choice stays in your browser, separate from lighting and device profiles.
 
 | Black | White |
 | --- | --- |
-| ![Black shell with one center rocker](docs/screenshots/black.png) | ![White shell with two center keys](docs/screenshots/white.png) |
+| ![Black shell with two center keys](docs/screenshots/black.png) | ![White shell with two center keys](docs/screenshots/white.png) |
 
 ### Find a button
 
-Select **Buttons** to toggle the numbered guide. The markers follow the model as you rotate it. **Top** shows 1–8, including the wheel directions. **Side** shows 9 on the lower thumb button and 10–12 along the upper row from front to rear. The static fallback shows the top markers only.
+Select **Buttons** to toggle the numbered guide. The markers follow the model as you rotate it. **Top** shows 1–9, including the wheel directions. Button 8 sits immediately behind the wheel and 9 is closer to the palm. **Side** shows 10 on the lower thumb button and 11–13 along the upper row from front to rear. These numbers identify positions in the preview. They do not change device mappings.
+
+Select [**Bottom**](docs/screenshots/bottom.png) to inspect the feet, sensor, power and wireless switches, and circular cover. The guide hides the top and side markers while the base faces you. Without WebGL, the viewer offers static **Top** and **Bottom** views.
 
 | Top | Side |
 | --- | --- |
-| ![Top markers 1 through 8](docs/screenshots/buttons-top.png) | ![Side markers 9 through 12](docs/screenshots/buttons-side.png) |
+| ![Top markers 1 through 9](docs/screenshots/buttons-top.png) | ![Side markers 10 through 13](docs/screenshots/buttons-side.png) |
 
 The badge next to the model name shows the current connection state. A valid DPI response is required before it turns green. Connection type and available battery readings appear beside the disconnect button. [Example with a simulated wireless device](docs/screenshots/connected.png).
 
@@ -70,6 +72,6 @@ The first HTML prototype grew out of a Synapse Web pairing problem. A coding age
 
 The WebHID implementation draws on device specifications from [MacRazer](https://github.com/SorcRR/MacRazer) and HID protocol conventions documented by [OpenRazer](https://github.com/openrazer/openrazer). RazerWebHub runs independently in the browser without either project as a dependency.
 
-This implementation builds on the original WebHID HTML prototype. The procedural model approximates the supplied top, side, front and rear views. The dimensions are estimates from images. No vendor CAD file or source photographs are bundled.
+This implementation builds on the original WebHID HTML prototype. The procedural model approximates the top, side, front, rear and bottom views. The dimensions are estimates from images. No vendor CAD file or source photographs are bundled.
 
 [MIT](LICENSE) for this project. The standalone file includes notices for [Three.js](https://github.com/mrdoob/three.js) and [Lucide](https://lucide.dev/). Razer and Basilisk are trademarks of their respective owners. RazerWebHub is an independent project, unaffiliated with Razer Inc.

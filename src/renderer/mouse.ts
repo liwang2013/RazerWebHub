@@ -1,5 +1,6 @@
 import * as T from "three";
 import { RoundedBoxGeometry } from "three/examples/jsm/geometries/RoundedBoxGeometry.js";
+import { underside } from "./underside";
 import type { Settings } from "../settings";
 import {
   cap,
@@ -130,19 +131,15 @@ export function mouse() {
   ] as const) {
     add(cap(id, x, 336, 15, 0, 0), arrows, "Performance");
   }
-  for (const [id, z] of [
-    ["rocker", 571],
+  const centerKeys = [
     ["modeKey", 530],
     ["dpiKey", 606],
-  ] as const) {
+  ] as const;
+  for (const [id, z] of centerKeys) {
     const socket = add(cap(id, 601, z, 9, 14, 4), black, "Performance");
     socket.scale.set(1.19, 1, 1.1);
     socket.position.z = ((685 - z) * 0.1) / 200;
-    variant(socket, id !== "rocker");
-    variant(
-      add(cap(id, 601, z, 23, 28, 5), controls, "Performance"),
-      id !== "rocker",
-    );
+    add(cap(id, 601, z, 23, 28, 5), controls, "Performance");
   }
   // The plan outline and the elevation share a station at the start of
   // the tail. Both halves of the frame terminate on this same arc.
@@ -325,6 +322,13 @@ export function mouse() {
       8,
     );
   }
+  // Close the underside of the two overhanging front keys.
+  for (const [id, x, z] of [
+    ["leftKey", 455, 407],
+    ["rightKey", 745, 335],
+  ] as const) {
+    add(cap(id, x, z, -4, 0, 5), black);
+  }
   // The solid bridge overlaps the front apron and both key undersides.
   // Its rolled edge stays visible from the front and at grazing angles.
   const bridge = box(
@@ -506,8 +510,14 @@ export function mouse() {
       const [x, h] = wall(z, 1);
       const advance =
         (70 + 14 * v) * (1 - T.MathUtils.smoothstep(z, nose, 316));
+      // Blend the lower rim into the heel independently of the grip lip.
+      const radius = T.MathUtils.lerp(
+        Math.abs(x - 601),
+        250,
+        v * T.MathUtils.smoothstep(z, 1080, heel),
+      );
       return world(
-        601 + (x - 601) * (1 - v * 0.12),
+        601 + side * radius * (1 - v * 0.12),
         span(v, h + (side < 0 ? -1 : 1), 5),
         z + advance,
       );
@@ -544,6 +554,9 @@ export function mouse() {
     80,
     4,
   );
+  group.add(underside());
+  const floorGlow = new T.Group();
+  group.add(floorGlow);
   for (let i = 0; i < 30; i++) {
     const phase = (i + 0.5) / 30;
     const glow = led("Underglow", phase);
@@ -568,6 +581,7 @@ export function mouse() {
     );
     // Draw the pooled light over the floor shadow in every orientation.
     // Match alpha at the edges of neighboring LED sectors.
+    floorGlow.add(pool);
     pool.renderOrder = 1;
     const uv = pool.geometry.getAttribute("uv");
     const colors = [];
@@ -782,7 +796,7 @@ export function mouse() {
     wheelY + Math.sqrt(0.56 ** 2 - (offset / 1.09) ** 2),
     wheelZ + offset,
   ];
-  const buttonCenters = [
+  const top = [
     keyCenter(445, 212),
     keyCenter(750, 212),
     wheelPoint(0),
@@ -790,11 +804,8 @@ export function mouse() {
     wheelPoint(0.48),
     keyCenter(491, 336),
     keyCenter(711, 336),
-    keyCenter(601, 572),
-    sideCenters[3],
-    sideCenters[0],
-    sideCenters[1],
-    sideCenters[2],
+    ...centerKeys.map(([, z]) => world(601, crown(601, z) + 23, z)),
   ];
-  return { group, illuminate, finish, buttonCenters };
+  const side = [sideCenters[3], sideCenters[0], sideCenters[1], sideCenters[2]];
+  return { group, floorGlow, illuminate, finish, top, side };
 }

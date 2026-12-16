@@ -27,9 +27,8 @@
   <path id="arrowR" d="M668 320H676L687 336L676 352H668L677 336Z"/>
  </g>
  <g stroke="#07080b" stroke-width="7" fill="url(#spine)">
-  <path class="black-part" id="rocker" d="M569 518 Q569 504 583 504H619 Q633 504 633 518V613Q633 623 624 627L581 647Q569 651 569 636Z"/>
-  <path class="white-part" id="modeKey" d="M569 518Q569 502 583 502H619Q633 502 633 518V548Q633 562 619 562H583Q569 562 569 548Z"/>
-  <path class="white-part" id="dpiKey" d="M569 593 Q569 580 582 580H619Q633 580 633 593V613Q633 623 624 627L581 647Q569 651 569 636Z"/>
+  <path id="modeKey" d="M569 518Q569 502 583 502H619Q633 502 633 518V548Q633 562 619 562H583Q569 562 569 548Z"/>
+  <path id="dpiKey" d="M569 593 Q569 580 582 580H619Q633 580 633 593V613Q633 623 624 627L581 647Q569 651 569 636Z"/>
  </g>
  <g fill="none" stroke="currentColor" stroke-width="3.6" stroke-linejoin="round" stroke-linecap="round">
   <path id="serpent" d="M504 1080 L510 1081 L513 1086 L527 1092 Q536 1083 541 1091 Q544 1094 541 1101 C538 1109 546 1113 551 1103 C559 1087 560 1055 584 1059 C597 1060 604 1069 605 1080 C620 1084 624 1099 620 1108 Q615 1114 611 1108 C615 1101 612 1093 605 1090 Q612 1109 601 1104 Q597 1101 597 1090 C590 1091 587 1097 588 1102 Q576 1099 581 1088 Q586 1078 596 1080 C592 1066 578 1065 572 1080 C566 1097 563 1121 544 1118 Q527 1116 532 1100 Q525 1104 521 1099 L512 1093 L510 1088 L503 1085Z"/>
@@ -44,6 +43,7 @@
   <g transform="translate(601 436)"><circle r="36" fill="#70f577" stroke="#17351a" stroke-width="3"/><text>5</text></g>
   <g transform="translate(491 336)"><circle r="36" fill="#70f577" stroke="#17351a" stroke-width="3"/><text>6</text></g>
   <g transform="translate(711 336)"><circle r="36" fill="#70f577" stroke="#17351a" stroke-width="3"/><text>7</text></g>
-  <g transform="translate(601 572)"><circle r="36" fill="#70f577" stroke="#17351a" stroke-width="3"/><text>8</text></g>
+  <g transform="translate(601 530)"><circle r="36" fill="#70f577" stroke="#17351a" stroke-width="3"/><text>8</text></g>
+  <g transform="translate(601 606)"><circle r="36" fill="#70f577" stroke="#17351a" stroke-width="3"/><text>9</text></g>
  </g>
 </svg>
